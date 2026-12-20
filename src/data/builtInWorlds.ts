@@ -35,7 +35,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Sun-warmed acacia plains & tranquil watering hole',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/world_savanna_1796981320941.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/world_savanna_1796981320941.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #74A4BC 0%, #E7BE8A 55%, #C98B4B 100%)',
     proceduralConfig: {
       skyTop: '#74A4BC',
@@ -63,7 +63,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Sunlit turquoise lagoon & swaying kelp gardens',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/world_coral_reef_1796981320437.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/world_coral_reef_1796981320437.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #1E7E8C 0%, #319EA8 55%, #C6B692 100%)',
     proceduralConfig: {
       skyTop: '#0F4C5C',
@@ -91,7 +91,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Mossy oak glade & fern-lined morning meadow',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/woodland_clearing_wide_1797064976821.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/woodland_clearing_wide_1797064976821.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #91B3A4 0%, #6A8F6B 55%, #3B5439 100%)',
     proceduralConfig: {
       skyTop: '#A8C6B8',
@@ -119,7 +119,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Ringed horizon & luminous cosmic cloud drift',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/deep_space_wide_1797064975250.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/deep_space_wide_1797064975250.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #070B19 0%, #1B1F3B 60%, #2B2D42 100%)',
     proceduralConfig: {
       skyTop: '#060914',
@@ -147,7 +147,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Emerald aurora borealis & tranquil glacial lagoon',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/world_arctic_1796981322130.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/world_arctic_1796981322130.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #0D1B2A 0%, #1B4965 52%, #CAE9FF 100%)',
     proceduralConfig: {
       skyTop: '#0A1926',
@@ -175,7 +175,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Twinkling snowy pines, cozy cabin lanterns & winter magic',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/christmas_village_wide_1797064977559.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/christmas_village_wide_1797064977559.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #1E2949 0%, #5B6C8F 52%, #E2ECF5 100%)',
     proceduralConfig: {
       skyTop: '#1E2949',
@@ -203,7 +203,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Grand Départ UK (Edinburgh, Keswick, Cardiff) to Alps & Champs-Élysées',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/tdf_panorama_wide_1797064975335.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/tdf_panorama_wide_1797064975335.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #38BDF8 0%, #FACC15 58%, #4D7C0F 100%)',
     proceduralConfig: {
       skyTop: '#2563EB',
@@ -231,7 +231,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Emerald Centre Court lawns, chalk lines & summer tournament wildlife',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/wimbledon_sanctuary_wide_1797064974454.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/wimbledon_sanctuary_wide_1797064974454.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #60A5FA 0%, #86EFAC 55%, #166534 100%)',
     proceduralConfig: {
       skyTop: '#2563EB',
@@ -259,7 +259,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Lush green paddocks, timber stables & friendly equestrian companions',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/riding_stable_panoramic_1797163576579.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/riding_stable_panoramic_1797163576579.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #60A5FA 0%, #BBF7D0 52%, #15803D 100%)',
     proceduralConfig: {
       skyTop: '#38BDF8',
@@ -287,7 +287,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Sunlit championship circuit, pit-lane garages & iconic sports & race cars',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/grand_prix_speedway_wide_1797338220510.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/grand_prix_speedway_wide_1797338220510.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #38BDF8 0%, #86EFAC 52%, #334155 100%)',
     proceduralConfig: {
       skyTop: '#2563EB',
@@ -315,7 +315,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Sunlit marble temples, olive groves & storybook Greek gods and creatures',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/olympus_panorama_wide_1797345641236.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/olympus_panorama_wide_1797345641236.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #60A5FA 0%, #FEF3C7 55%, #84CC16 100%)',
     proceduralConfig: {
       skyTop: '#38BDF8',
@@ -343,7 +343,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Sunlit hardwood studio, grand mirrors & storybook dancers on the move',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/dance_studio_panorama_wide_1797423500611.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/dance_studio_panorama_wide_1797423500611.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #FDE8D7 0%, #F5CBA7 55%, #C68B59 100%)',
     proceduralConfig: {
       skyTop: '#FEF3C7',
@@ -371,7 +371,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Sunlit loot hills, floating battle bus & friendly island legends on the move',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/battle_island_panorama_wide_1797507126604.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/battle_island_panorama_wide_1797507126604.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #60A5FA 0%, #86EFAC 55%, #16A34A 100%)',
     proceduralConfig: {
       skyTop: '#38BDF8',
@@ -399,7 +399,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Festive striped big-top tent, acrobats, circus animals & brass fanfare on the move',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/circus_panorama_wide_1797507130497.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/circus_panorama_wide_1797507130497.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #991B1B 0%, #FDE68A 58%, #D97706 100%)',
     proceduralConfig: {
       skyTop: '#991B1B',
@@ -427,7 +427,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Sunlit fern canyons, crystal lagoon & roaming dinosaurs from the age of giants',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/prehistoric_panorama_wide_1797512725368.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/prehistoric_panorama_wide_1797512725368.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #60A5FA 0%, #FDE68A 54%, #4D7C0F 100%)',
     proceduralConfig: {
       skyTop: '#38BDF8',
@@ -455,7 +455,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Golden beach court, striped net, soaring spikes & friendly seaside teammates',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/volleyball_panorama_wide_1797513439676.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/volleyball_panorama_wide_1797513439676.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #38BDF8 0%, #FDE68A 56%, #EAB308 100%)',
     proceduralConfig: {
       skyTop: '#0EA5E9',
@@ -483,7 +483,7 @@ export const BUILT_IN_WORLDS: SafariWorld[] = [
     subtitle: 'Sunlit tall grass, crystal lily pond & 30 classic storybook Pokémon',
     isBuiltIn: true,
     backdropType: 'image',
-    backdropUrl: '/src/assets/images/pokemon_panorama_wide_1797513824863.jpg',
+    backdropUrl: `${import.meta.env.BASE_URL}src/assets/images/pokemon_panorama_wide_1797513824863.jpg`,
     fallbackGradient: 'linear-gradient(180deg, #60A5FA 0%, #FEF3C7 52%, #4D7C0F 100%)',
     proceduralConfig: {
       skyTop: '#38BDF8',

@@ -167,7 +167,7 @@ function playSampleBuffer(ctx: AudioContext, buffer: AudioBuffer, opts: SamplePl
 }
 
 function playRealAnimalSample(filename: string, opts: SamplePlayOptions = {}): void {
-  const url = `/src/assets/sounds/${filename}`;
+  const url = `${import.meta.env.BASE_URL}src/assets/sounds/${filename}`;
   const ctx = getAudioCtx();
   const cached = decodedSampleCache.get(url);
 

@@ -365,7 +365,7 @@ export const CreatureArtwork: React.FC<CreatureArtworkProps> = React.memo(({
 
   if (creature.artworkType === 'preset' && !presetImgFailed) {
     const presetId = creature.presetId || 'meerkat';
-    const presetSrc = `/src/assets/images/creatures/${presetId}.png`;
+    const presetSrc = `${import.meta.env.BASE_URL}src/assets/images/creatures/${presetId}.png`;
     return (
       <div
         className={`w-full h-full flex items-center justify-center ${silhouetteFilter} ${className}`}

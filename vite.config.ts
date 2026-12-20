@@ -10,7 +10,7 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
+      // Copies src/assets into dist/ so BASE_URL-prefixed URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
       {
@@ -38,7 +38,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: '.',
           name: 'Shy Sofari — Ambient Noise Monitor',
           short_name: 'Shy Sofari',
           description:
@@ -46,23 +46,23 @@ export default defineConfig(() => {
           theme_color: '#064e3b',
           background_color: '#020617',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: '.',
+          scope: '.',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: 'pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: 'pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -87,7 +87,7 @@ export default defineConfig(() => {
           runtimeCaching: [
             {
               urlPattern: ({sameOrigin, url}) =>
-                sameOrigin && url.pathname.startsWith('/src/assets/'),
+                sameOrigin && url.pathname.includes('/src/assets/'),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'safari-local-assets-v1',
@@ -102,7 +102,7 @@ export default defineConfig(() => {
             },
             {
               urlPattern: ({sameOrigin, url}) =>
-                sameOrigin && url.pathname.startsWith('/assets/'),
+                sameOrigin && url.pathname.includes('/assets/'),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'safari-immutable-bundles-v1',
@@ -120,7 +120,7 @@ export default defineConfig(() => {
                 sameOrigin &&
                 !url.pathname.startsWith('/api/') &&
                 !url.pathname.startsWith('/src/') &&
-                !url.pathname.startsWith('/assets/') &&
+                !url.pathname.includes('/assets/') &&
                 !url.pathname.startsWith('/@') &&
                 !url.pathname.startsWith('/node_modules/') &&
                 !url.pathname.includes('dev-sw') &&

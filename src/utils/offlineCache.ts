@@ -48,7 +48,7 @@ export function prewarmOfflineAssets(): void {
     // creature sprites are cached on demand as each world is visited so low connections stay light.
     const urls = Array.from(
       new Set([
-        ...soundAssetPaths,
+        ...soundAssetPaths.map((path) => import.meta.env.BASE_URL + path.slice(1)),
         ...BUILT_IN_WORLDS.map((w) => w.backdropUrl).filter(
           (url): url is string => Boolean(url && url.startsWith('/'))
         ),
