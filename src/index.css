@@ -1,0 +1,271 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes safari-breathe {
+  0%, 100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2px) scaleY(1.025);
+  }
+}
+
+@keyframes safari-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(1.5deg);
+  }
+}
+
+@keyframes safari-hop {
+  0%, 70%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  80% {
+    transform: translateY(-10px) scale(0.98, 1.04);
+  }
+  90% {
+    transform: translateY(0px) scale(1.03, 0.96);
+  }
+}
+
+@keyframes safari-sway {
+  0%, 100% {
+    transform: rotate(-2.5deg) translateX(0px);
+  }
+  50% {
+    transform: rotate(2.5deg) translateX(3px);
+  }
+}
+
+@keyframes safari-foliage-sway {
+  0%, 100% {
+    transform: skewX(-1.5deg) rotate(-1deg);
+  }
+  50% {
+    transform: skewX(1.5deg) rotate(1deg);
+  }
+}
+
+@keyframes safari-scare-shake {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  25% {
+    transform: translateX(-4px) rotate(-2deg);
+  }
+  75% {
+    transform: translateX(4px) rotate(2deg);
+  }
+}
+
+@keyframes safari-blink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes safari-fly {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg) scaleY(1);
+  }
+  50% {
+    transform: translateY(-7px) rotate(2deg) scaleY(0.97);
+  }
+}
+
+@keyframes safari-swim {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.6deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1.6deg);
+  }
+}
+
+@keyframes safari-walk {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-2.5px) rotate(-1.4deg);
+  }
+  50% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-2.5px) rotate(1.4deg);
+  }
+}
+
+.animate-safari-breathe {
+  animation: safari-breathe 3.8s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-safari-float {
+  animation: safari-float 4.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-safari-fly {
+  animation: safari-fly 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-safari-swim {
+  animation: safari-swim 3.1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-safari-walk {
+  animation: safari-walk 0.95s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes safari-drive {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-1.2px) rotate(0.45deg);
+  }
+  50% {
+    transform: translateY(0.4px) rotate(-0.35deg);
+  }
+  75% {
+    transform: translateY(-1px) rotate(0.3deg);
+  }
+}
+
+.animate-safari-drive {
+  animation: safari-drive 0.42s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-safari-hop {
+  animation: safari-hop 3.6s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-safari-sway {
+  animation: safari-sway 4.2s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-safari-foliage {
+  animation: safari-foliage-sway 5.5s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.animate-safari-scare {
+  animation: safari-scare-shake 0.24s ease-in-out infinite;
+}
+
+.animate-safari-blink {
+  animation: safari-blink 4.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes safari-epic-aura {
+  0%, 100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes safari-legendary-aura {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+@keyframes safari-legendary-rays {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes safari-twinkle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.55) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(22deg);
+  }
+}
+
+.animate-safari-epic-aura {
+  animation: safari-epic-aura 3.6s ease-in-out infinite;
+}
+
+.animate-safari-legendary-aura {
+  animation: safari-legendary-aura 2.8s ease-in-out infinite;
+}
+
+.animate-safari-legendary-rays {
+  animation: safari-legendary-rays 18s linear infinite;
+}
+
+.animate-safari-twinkle {
+  animation: safari-twinkle 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-safari-breathe,
+  .animate-safari-float,
+  .animate-safari-fly,
+  .animate-safari-swim,
+  .animate-safari-walk,
+  .animate-safari-drive,
+  .animate-safari-hop,
+  .animate-safari-sway,
+  .animate-safari-foliage,
+  .animate-safari-scare,
+  .animate-safari-blink,
+  .animate-safari-epic-aura,
+  .animate-safari-legendary-aura,
+  .animate-safari-legendary-rays,
+  .animate-safari-twinkle {
+    animation: none !important;
+  }
+}

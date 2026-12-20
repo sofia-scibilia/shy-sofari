@@ -1,0 +1,6 @@
+{
+  "name": "Shy Sofari",
+  "description": "An ambient noise-reactive wildlife sanctuary and custom world creator for Shy Sofari.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
