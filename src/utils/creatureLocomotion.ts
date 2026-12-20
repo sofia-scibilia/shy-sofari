@@ -93,8 +93,6 @@ const FLYING_PRESET_IDS = new Set([
   'cir_aerial_silk_butterfly',
   'cir_balloon_airship',
   'cir_umbrella_rabbit',
-  'cir_knife_target_owl',
-  'cir_cannon_stunt',
   'cir_golden_griffin',
   // Prehistoric Dino Valley flyers
   'pre_archaeopteryx',

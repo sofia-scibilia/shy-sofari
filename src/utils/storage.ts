@@ -215,6 +215,7 @@ export async function loadSafariState(): Promise<{
       if (!def) return w;
       return {
         ...w,
+        subtitle: def.id === 'world-deep-space' ? def.subtitle : w.subtitle,
         backdropUrl: w.backdropUrl?.startsWith('data:') ? w.backdropUrl : def.backdropUrl,
         fallbackGradient: def.fallbackGradient,
         proceduralConfig: def.proceduralConfig,
@@ -247,6 +248,26 @@ export async function loadSafariState(): Promise<{
         };
       }
       // Refresh built-in coordinates, layer depth, scale, and rarity while keeping custom media
+      if (def.worldId === 'world-circus' && !c.customImageUrl) {
+        return {
+          ...c,
+          name: def.name,
+          speciesTag: def.speciesTag,
+          fact: def.fact,
+          artworkType: def.artworkType,
+          presetId: def.presetId,
+          x: def.x,
+          y: def.y,
+          layer: def.layer,
+          scale: def.scale,
+          rarity: def.rarity,
+          shyness: def.shyness,
+          soundPreset: c.soundPreset ?? def.soundPreset,
+          movementStyle: def.movementStyle,
+          emergenceStyle: def.emergenceStyle,
+          idleMotion: def.idleMotion,
+        };
+      }
       return {
         ...c,
         x: def.x,

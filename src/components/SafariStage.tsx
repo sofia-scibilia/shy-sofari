@@ -124,6 +124,14 @@ export const SafariStage: React.FC<SafariStageProps> = React.memo(({
         />
       )}
 
+      {/* Slight darkening scrim for Deep Space Nebula real JWST photo so UI & creatures remain legible */}
+      {world.id === 'world-deep-space' && showImage && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-slate-950/30 z-[1]"
+        />
+      )}
+
       {/* Subtle top & bottom gradient scrims for guaranteed HUD legibility */}
       <div
         aria-hidden="true"
@@ -260,7 +268,8 @@ export const SafariStage: React.FC<SafariStageProps> = React.memo(({
                   />
                 </g>
               )}
-              {atmosphere.foregroundCoverStyle === 'crystals' && (
+              {atmosphere.foregroundCoverStyle === 'crystals' &&
+                world.id !== 'world-deep-space' && (
                 <g>
                   <polygon
                     points="0,160 0,92 38,56 68,128 106,82 148,160"
@@ -304,6 +313,13 @@ export const SafariStage: React.FC<SafariStageProps> = React.memo(({
             </p>
           </div>
         </div>
+      )}
+
+      {/* 7. Unobtrusive photo credit for real NASA astrophotography */}
+      {world.id === 'world-deep-space' && showImage && (
+        <p className="pointer-events-none absolute top-[4.6rem] left-4 sm:left-6 z-30 text-[10px] leading-tight tracking-wide text-white/60 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+          Photo: NASA, ESA, CSA, STScI · Carina Nebula (JWST)
+        </p>
       )}
     </div>
   );
