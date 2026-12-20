@@ -58,3 +58,15 @@ Pushes to `main` automatically build and deploy `dist/` to GitHub Pages via `.gi
 - **Credit:** NASA, ESA, CSA, and STScI (public domain)
 - **Source:** https://science.nasa.gov/mission/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/
 - **Archive:** https://webbtelescope.org/contents/media/images/2022/031/01G8GX1KMWX2XA4PK2EWM7KE3R
+
+## About this repo
+
+The app was generated in [Google AI Studio](https://aistudio.google.com) (Build mode) and then reviewed, tested and fixed before publishing. It is published here as a working example of vibe-coding a classroom tool — see also the companion write-up in the [digital-education-resources](https://github.com/sofia-scibilia/digital-education-resources) repo.
+
+## Privacy
+
+The microphone is used only to measure the sound level in the browser. Audio is not recorded, stored or sent anywhere.
+
+## Acknowledgements
+
+Inspired by [Shy Safari](https://shy-safari.teacher.dev) by teacher.dev — thank you for the original idea. This version adds multiple worlds, rarity tiers, a leaderboard and a collection view, and renames the game **Shy Sofari** (a play on *Sofia*).
