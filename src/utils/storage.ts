@@ -248,7 +248,10 @@ export async function loadSafariState(): Promise<{
         };
       }
       // Refresh built-in coordinates, layer depth, scale, and rarity while keeping custom media
-      if (def.worldId === 'world-circus' && !c.customImageUrl) {
+      if (
+        (def.worldId === 'world-circus' || def.worldId === 'world-deep-space') &&
+        !c.customImageUrl
+      ) {
         return {
           ...c,
           name: def.name,

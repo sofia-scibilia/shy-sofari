@@ -104,8 +104,7 @@ const BIOME_PROFILES: Record<string, BiomeAtmosphereProfile> = {
     nestleBottomFeet: false,
     underwaterTint: false,
     cosmicRimShadow: 'drop-shadow(0 0 10px rgba(125, 211, 252, 0.28))',
-    midHazeGradient:
-      'linear-gradient(180deg, rgba(56, 189, 248, 0.06) 0%, rgba(129, 140, 248, 0.14) 52%, rgba(15, 23, 42, 0.18) 100%)',
+    midHazeGradient: 'none',
     sunbeamColor: null,
     sunbeamOpacity: 0,
     foregroundTuftColor: '#13182B',

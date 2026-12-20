@@ -4,6 +4,7 @@ import { CreatureRarity, SafariCreature, SafariWorld } from '../types/safari';
 import { playCreatureSound } from '../utils/chimes';
 import { CreatureArtwork } from './CreatureArtwork';
 import { RarityShine } from './RarityShine';
+import { getDeepSpacePhoto } from '../data/deepSpacePhotos';
 
 interface FieldGuideModalProps {
   creature: SafariCreature | null;
@@ -34,6 +35,8 @@ export const FieldGuideModal: React.FC<FieldGuideModalProps> = ({
 
   const rarity = creature.rarity ?? 'common';
   const rarityMeta = RARITY_LABELS[rarity];
+  const deepSpacePhoto =
+    creature.worldId === 'world-deep-space' ? getDeepSpacePhoto(creature.presetId) : undefined;
 
   return (
     <div
@@ -66,15 +69,19 @@ export const FieldGuideModal: React.FC<FieldGuideModalProps> = ({
         <div className="p-6 space-y-5">
           <div className="flex items-center gap-5">
             <div
-              className={`relative overflow-hidden w-24 h-24 shrink-0 rounded-xl border p-3 flex items-center justify-center ${
+              className={`relative overflow-hidden w-24 h-24 shrink-0 rounded-xl border ${
+                deepSpacePhoto ? 'p-0' : 'p-3'
+              } flex items-center justify-center ${
                 rarity === 'legendary'
                   ? 'bg-gradient-to-br from-amber-50 via-white to-yellow-50 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.22)]'
                   : rarity === 'epic'
                     ? 'bg-gradient-to-br from-violet-50 via-white to-indigo-50 border-violet-300 shadow-[0_0_14px_rgba(139,92,246,0.16)]'
-                    : 'bg-slate-50 border-slate-200'
+                    : deepSpacePhoto
+                      ? 'bg-slate-950 border-slate-700'
+                      : 'bg-slate-50 border-slate-200'
               }`}
             >
-              <RarityShine rarity={rarity} variant="card" />
+              {!deepSpacePhoto && <RarityShine rarity={rarity} variant="card" />}
               <div className="relative w-full h-full flex items-center justify-center">
                 <CreatureArtwork creature={creature} />
               </div>
@@ -96,6 +103,30 @@ export const FieldGuideModal: React.FC<FieldGuideModalProps> = ({
           </div>
 
           <p className="text-sm leading-relaxed text-slate-700">{creature.fact}</p>
+
+          {deepSpacePhoto && (
+            <div className="rounded-xl border border-sky-200/80 bg-sky-50/70 p-3 text-xs text-slate-700 space-y-1">
+              <p className="font-semibold text-slate-900">
+                Real Observation: {deepSpacePhoto.photoTitle}
+              </p>
+              <p className="leading-snug text-slate-600">{deepSpacePhoto.realSubject}</p>
+              <p className="text-[11px] text-slate-600">
+                <span className="font-semibold text-slate-800">Credit:</span>{' '}
+                {deepSpacePhoto.credit}
+              </p>
+              <p className="text-[11px] text-sky-800 break-all">
+                Source:{' '}
+                <a
+                  href={deepSpacePhoto.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-sky-950"
+                >
+                  {deepSpacePhoto.sourceUrl}
+                </a>
+              </p>
+            </div>
+          )}
 
           <div className="pt-3 border-t border-slate-100 space-y-2 text-xs">
             <div className="flex items-center justify-between text-slate-500">

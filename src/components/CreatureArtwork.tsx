@@ -12,6 +12,7 @@ import { renderSpacePreset, SPACE_COSMIC_PRESET_IDS } from './artwork/spaceArtwo
 import { renderStablePreset, STABLE_PRESET_IDS } from './artwork/stableArtwork';
 import { MOTORSPORT_PRESET_IDS, renderMotorsportPreset } from './artwork/motorsportArtwork';
 import { renderWoodlandPreset } from './artwork/woodlandArtwork';
+import { getDeepSpacePhoto } from '../data/deepSpacePhotos';
 
 interface CreatureArtworkProps {
   creature: SafariCreature;
@@ -330,16 +331,90 @@ export const CreatureArtwork: React.FC<CreatureArtworkProps> = React.memo(({
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const [presetImgFailed, setPresetImgFailed] = useState(false);
+  const [spacePhotoRetry, setSpacePhotoRetry] = useState(0);
 
   useEffect(() => {
     setImgFailed(false);
     setPresetImgFailed(false);
+    setSpacePhotoRetry(0);
   }, [creature.id, creature.presetId, creature.customImageUrl]);
 
   const silhouetteFilter = silhouette ? 'brightness-0 contrast-200 opacity-90' : '';
   const storybookClass = silhouette ? '' : 'safari-storybook-art';
   const cardShadowClass =
     silhouette || onStage ? '' : 'drop-shadow-[0_6px_12px_rgba(0,0,0,0.28)]';
+
+  const deepSpacePhoto =
+    creature.worldId === 'world-deep-space' && creature.artworkType === 'preset'
+      ? getDeepSpacePhoto(creature.presetId)
+      : undefined;
+
+  if (deepSpacePhoto) {
+    const frameClass = onStage
+      ? 'rounded-full border border-sky-200/45 shadow-[0_0_18px_rgba(56,189,248,0.28)] bg-slate-950'
+      : silhouette
+        ? 'rounded-xl border border-slate-500/45 shadow-sm bg-slate-900'
+        : 'rounded-xl border border-slate-700/70 shadow-md bg-slate-950';
+
+    if (presetImgFailed) {
+      return (
+        <div
+          role="img"
+          aria-label={`${deepSpacePhoto.photoTitle} (${deepSpacePhoto.credit})`}
+          className={`w-full h-full flex flex-col items-center justify-center p-2 text-center text-white/90 ${frameClass} ${className}`}
+        >
+          <span className="text-[10px] font-semibold leading-tight line-clamp-2">
+            {deepSpacePhoto.photoTitle}
+          </span>
+          <span className="mt-0.5 text-[9px] text-sky-200/80 leading-tight line-clamp-1">
+            {deepSpacePhoto.credit}
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPresetImgFailed(false);
+              setSpacePhotoRetry((n) => n + 1);
+            }}
+            className="pointer-events-auto mt-1 rounded px-1.5 py-0.5 text-[9px] font-semibold bg-sky-500/30 hover:bg-sky-500/50 border border-sky-300/40 text-white cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+
+    const photoSrc =
+      spacePhotoRetry > 0
+        ? `${deepSpacePhoto.photoUrl}?r=${spacePhotoRetry}`
+        : deepSpacePhoto.photoUrl;
+
+    return (
+      <div
+        className={`relative w-full h-full overflow-hidden ${frameClass} ${className}`}
+      >
+        <img
+          key={photoSrc}
+          src={photoSrc}
+          alt={
+            silhouette
+              ? `Undiscovered Deep Space photo: ${deepSpacePhoto.photoTitle}`
+              : `${creature.name} — ${deepSpacePhoto.photoTitle} (${deepSpacePhoto.credit})`
+          }
+          referrerPolicy="no-referrer"
+          draggable={false}
+          decoding="async"
+          loading={onStage ? 'eager' : 'lazy'}
+          onError={() => setPresetImgFailed(true)}
+          className={`w-full h-full object-cover select-none pointer-events-none transition-all duration-300 ${
+            silhouette
+              ? 'grayscale brightness-[0.52] contrast-[0.92] blur-[1.5px] scale-[1.03] opacity-95'
+              : 'scale-100'
+          }`}
+        />
+      </div>
+    );
+  }
 
   if (creature.artworkType === 'upload' && creature.customImageUrl && !imgFailed) {
     return (

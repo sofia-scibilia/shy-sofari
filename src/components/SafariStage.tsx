@@ -107,8 +107,8 @@ export const SafariStage: React.FC<SafariStageProps> = React.memo(({
       style={{ background: world.fallbackGradient, contain: 'layout style' }}
     >
 
-      {/* 1. Backdrop Layer (Procedural fallback renders immediately underneath while image loads/caches) */}
-      <ProceduralBackdrop config={world.proceduralConfig} />
+      {/* 1. Backdrop Layer (Procedural fallback renders only while image is loading/unavailable) */}
+      {(!showImage || !imageLoaded) && <ProceduralBackdrop config={world.proceduralConfig} />}
       {showImage && (
         <img
           ref={backdropImgRef}
@@ -124,22 +124,22 @@ export const SafariStage: React.FC<SafariStageProps> = React.memo(({
         />
       )}
 
-      {/* Slight darkening scrim for Deep Space Nebula real JWST photo so UI & creatures remain legible */}
-      {world.id === 'world-deep-space' && showImage && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-slate-950/30 z-[1]"
-        />
-      )}
-
       {/* Subtle top & bottom gradient scrims for guaranteed HUD legibility */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-950/55 via-slate-950/20 to-transparent z-30"
+        className={`pointer-events-none absolute inset-x-0 top-0 ${
+          world.id === 'world-deep-space'
+            ? 'h-24 bg-gradient-to-b from-slate-950/48 via-slate-950/15 to-transparent'
+            : 'h-28 bg-gradient-to-b from-slate-950/55 via-slate-950/20 to-transparent'
+        } z-30`}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-slate-950/65 via-slate-950/25 to-transparent z-30"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 ${
+          world.id === 'world-deep-space'
+            ? 'h-28 bg-gradient-to-t from-slate-950/50 via-slate-950/18 to-transparent'
+            : 'h-36 bg-gradient-to-t from-slate-950/65 via-slate-950/25 to-transparent'
+        } z-30`}
       />
 
       {/* 2–4. Isolated Stage Depth Plane (creatures + mid-atmosphere + corner cover strictly below z-30 HUD/weather) */}

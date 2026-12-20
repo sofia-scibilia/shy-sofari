@@ -974,20 +974,22 @@ export default function App() {
 
       {/* Top HUD Bar or Compact Hidden-Controls Strip */}
       {!settings.projectorCleanMode ? (
-        <header className="absolute inset-x-0 top-0 z-40 px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+        <header className="absolute inset-x-0 top-0 z-40 px-3 sm:px-6 py-3 sm:py-4 flex flex-wrap lg:flex-nowrap items-start lg:items-center justify-between gap-x-3 gap-y-2">
           {/* World Title + Live Counters */}
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight truncate drop-shadow-sm">
+          <div className="min-w-0 max-w-full">
+            <h1 className="text-lg sm:text-2xl font-semibold text-white tracking-tight truncate drop-shadow-sm">
               {activeWorld.name}
             </h1>
-            <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-100/90 whitespace-nowrap">
-              <span className="font-mono-tabular">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-slate-100/90">
+              <span className="font-mono-tabular whitespace-nowrap">
                 {metSpeciesCount} / {worldCreatures.length} Species
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono-tabular">{engine.stageInstances.length} On Stage</span>
+              <span className="font-mono-tabular whitespace-nowrap">
+                {engine.stageInstances.length} On Stage
+              </span>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 font-medium">
+              <span className="inline-flex items-center gap-1 font-medium whitespace-nowrap">
                 {engine.status === 'STORM' && <Wind className="w-3.5 h-3.5 text-amber-300" />}
                 {engine.status === 'WARNING' && (
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-300" />
@@ -998,7 +1000,7 @@ export default function App() {
           </div>
 
           {/* Primary Action Controls */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 max-w-full lg:shrink-0">
             <button
               type="button"
               onClick={() => setClassesOpen(true)}

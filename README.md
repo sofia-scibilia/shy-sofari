@@ -58,6 +58,7 @@ Pushes to `main` automatically build and deploy `dist/` to GitHub Pages via `.gi
 - **Credit:** NASA, ESA, CSA, and STScI (public domain)
 - **Source:** https://science.nasa.gov/mission/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/
 - **Archive:** https://webbtelescope.org/contents/media/images/2022/031/01G8GX1KMWX2XA4PK2EWM7KE3R
+- **Deep Space Nebula items (32 photos):** Bundled locally in `src/assets/images/deep-space-photos/` from official NASA, ESA, CSA, STScI, Chandra, EHT, and ISS observations (see `src/data/deepSpacePhotos.ts` for each photo's exact title, subject, credit, and official source URL).
 
 ## About this repo
 

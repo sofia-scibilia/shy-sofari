@@ -4,6 +4,7 @@ import { BiomeAtmosphereProfile } from '../utils/biomeAtmosphere';
 import { resolveCreatureMovement } from '../utils/creatureLocomotion';
 import { CreatureArtwork } from './CreatureArtwork';
 import { RarityShine } from './RarityShine';
+import { getDeepSpacePhoto } from '../data/deepSpacePhotos';
 
 interface NeighborAnchor {
   id: string;
@@ -455,11 +456,30 @@ export const CreatureStageItem: React.FC<CreatureStageItemProps> = React.memo(({
           </div>
         </div>
 
-        {interactive && effectiveVisible && !isStartled && (
-          <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-950/90 px-2.5 py-1 text-xs font-medium text-white shadow-sm">
-            {creature.name}
-          </span>
-        )}
+        {effectiveVisible && !isStartled && (() => {
+          const deepSpacePhoto =
+            creature.worldId === 'world-deep-space'
+              ? getDeepSpacePhoto(creature.presetId)
+              : undefined;
+          if (deepSpacePhoto) {
+            return (
+              <span className="pointer-events-none absolute top-full mt-1.5 left-1/2 -translate-x-1/2 max-w-[200px] w-max rounded-full bg-slate-950/80 border border-white/15 px-2.5 py-0.5 text-center leading-tight text-white shadow-sm">
+                <span className="block truncate text-[10px] font-semibold text-white">
+                  {creature.name}
+                </span>
+                <span className="block truncate text-[9px] font-medium text-sky-100/90">
+                  {deepSpacePhoto.credit}
+                </span>
+              </span>
+            );
+          }
+          if (!interactive) return null;
+          return (
+            <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-950/90 px-2.5 py-1 text-xs font-medium text-white shadow-sm">
+              {creature.name}
+            </span>
+          );
+        })()}
       </button>
     </div>
   );

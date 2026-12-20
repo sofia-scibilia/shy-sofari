@@ -4,6 +4,7 @@ import { ClassRoster, CreatureRarity, SafariCreature, SafariWorld } from '../typ
 import { formatLegacyCreatureLabel } from '../utils/shySafariImport';
 import { CreatureArtwork } from './CreatureArtwork';
 import { RarityShine } from './RarityShine';
+import { getDeepSpacePhoto } from '../data/deepSpacePhotos';
 
 interface CollectionModalProps {
   open: boolean;
@@ -391,6 +392,12 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                               <CheckCircle2 className="w-3 h-3 shrink-0" />
                               {isOnStage ? `Current · Seen ${Math.max(1, count)}×` : `Seen ${count}×`}
                             </p>
+                            {creature.worldId === 'world-deep-space' &&
+                              getDeepSpacePhoto(creature.presetId) && (
+                                <p className="text-[10px] text-slate-500 truncate px-1" title={getDeepSpacePhoto(creature.presetId)?.credit}>
+                                  Photo: {getDeepSpacePhoto(creature.presetId)?.credit}
+                                </p>
+                              )}
                           </>
                         ) : (
                           <>

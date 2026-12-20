@@ -77,18 +77,18 @@ define(['./workbox-5d155c7a'], (function (workbox) { 'use strict';
    * See https://goo.gl/S9QRab
    */
   workbox.precacheAndRoute([{
-    "url": "/index.html",
-    "revision": "0.b857d6v1jhg"
+    "url": "index.html",
+    "revision": "0.ev7rj9kmnq"
   }], {});
   workbox.cleanupOutdatedCaches();
-  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
+  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
     allowlist: [/^\/$/],
-    denylist: [/^\/api\//]
+    denylist: [/\/api\//]
   }));
   workbox.registerRoute(({
     sameOrigin,
     url
-  }) => sameOrigin && url.pathname.startsWith("/src/assets/"), new workbox.CacheFirst({
+  }) => sameOrigin && url.pathname.includes("/src/assets/"), new workbox.CacheFirst({
     "cacheName": "safari-local-assets-v1",
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 800,
@@ -100,7 +100,7 @@ define(['./workbox-5d155c7a'], (function (workbox) { 'use strict';
   workbox.registerRoute(({
     sameOrigin,
     url
-  }) => sameOrigin && url.pathname.startsWith("/assets/"), new workbox.CacheFirst({
+  }) => sameOrigin && url.pathname.includes("/assets/"), new workbox.CacheFirst({
     "cacheName": "safari-immutable-bundles-v1",
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 200,
@@ -112,7 +112,7 @@ define(['./workbox-5d155c7a'], (function (workbox) { 'use strict';
   workbox.registerRoute(({
     sameOrigin,
     url
-  }) => sameOrigin && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/src/") && !url.pathname.startsWith("/assets/") && !url.pathname.startsWith("/@") && !url.pathname.startsWith("/node_modules/") && !url.pathname.includes("dev-sw") && !/\.(?:tsx?|jsx?|mjs|css|map)$/i.test(url.pathname), new workbox.NetworkFirst({
+  }) => sameOrigin && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/src/") && !url.pathname.includes("/assets/") && !url.pathname.startsWith("/@") && !url.pathname.startsWith("/node_modules/") && !url.pathname.includes("dev-sw") && !/\.(?:tsx?|jsx?|mjs|css|map)$/i.test(url.pathname), new workbox.NetworkFirst({
     "cacheName": "safari-app-shell-v3",
     "networkTimeoutSeconds": 3,
     plugins: [new workbox.ExpirationPlugin({
