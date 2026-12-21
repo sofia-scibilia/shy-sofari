@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, CheckCircle2, Crown, EyeOff, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Award, CheckCircle2, Crown, EyeOff, Play, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { ClassRoster, CreatureRarity, SafariCreature, SafariWorld } from '../types/safari';
 import { formatLegacyCreatureLabel } from '../utils/shySafariImport';
 import { CreatureArtwork } from './CreatureArtwork';
 import { RarityShine } from './RarityShine';
 import { getDeepSpacePhoto } from '../data/deepSpacePhotos';
+import { hasPlayableRedCarpetEmbed } from '../data/redCarpetAudio';
 
 interface CollectionModalProps {
   open: boolean;
@@ -17,6 +18,7 @@ interface CollectionModalProps {
   onSelectCreature: (creature: SafariCreature) => void;
   onAddCreature: (creature: SafariCreature) => void;
   onRemoveCreature: (creature: SafariCreature) => void;
+  onPlayRedCarpetClip?: (creature: SafariCreature) => void;
 }
 
 const RARITY_ORDER: Record<CreatureRarity, number> = {
@@ -69,6 +71,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
   onSelectCreature,
   onAddCreature,
   onRemoveCreature,
+  onPlayRedCarpetClip,
 }) => {
   const [selectedTab, setSelectedTab] = useState<string>(activeWorldId);
   const [filter, setFilter] = useState<'all' | 'on-stage' | 'seen' | 'unseen'>('all');
@@ -423,6 +426,19 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                         <Plus className="w-3 h-3 shrink-0" />
                         {isOnStage ? 'Award +1' : 'Add'}
                       </button>
+                      {onPlayRedCarpetClip &&
+                        creature.worldId === 'world-red-carpet' &&
+                        hasPlayableRedCarpetEmbed(creature.presetId) && (
+                          <button
+                            type="button"
+                            onClick={() => onPlayRedCarpetClip(creature)}
+                            aria-label={`Play clip for ${creature.name}`}
+                            title={`Play official clip for ${creature.name}`}
+                            className="inline-flex items-center justify-center w-8 h-7 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer shrink-0"
+                          >
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                          </button>
+                        )}
                       {(isSeen || isOnStage) && (
                         <button
                           type="button"

@@ -156,7 +156,8 @@ export function useSafariEngine(
   volume: number,
   settings: SafariSettings,
   sightings: Record<string, number> = {},
-  onCreatureSpotted?: (creatureIds: string | string[], mode?: 'increment' | 'ensure') => void
+  onCreatureSpotted?: (creatureIds: string | string[], mode?: 'increment' | 'ensure') => void,
+  onSingleArrival?: (creature: SafariCreature) => void
 ): SafariEngineState {
   const worldId = activeWorld?.id || '';
   const [status, setStatus] = useState<SanctuaryStatus>('CALM');
@@ -201,6 +202,8 @@ export function useSafariEngine(
   sightingsRef.current = sightings;
   const onSpottedRef = useRef(onCreatureSpotted);
   onSpottedRef.current = onCreatureSpotted;
+  const onSingleArrivalRef = useRef(onSingleArrival);
+  onSingleArrivalRef.current = onSingleArrival;
 
   const statusRef = useRef<SanctuaryStatus>('CALM');
   const isOverLimitRef = useRef(false);
@@ -784,6 +787,9 @@ export function useSafariEngine(
           if (cfg.chimesEnabled && lastChosen) {
             playCreatureSound(lastChosen, worldRef.current);
           }
+          if (spottedBatch.length === 1 && lastChosen) {
+            onSingleArrivalRef.current?.(lastChosen);
+          }
         } else if (now - lastSavedAtRef.current >= 5000) {
           persistCurrentStage();
         }
@@ -958,6 +964,7 @@ export function useSafariEngine(
       if (settingsRef.current.chimesEnabled) {
         playCreatureSound(creature, worldRef.current);
       }
+      onSingleArrivalRef.current?.(creature);
     },
     [persistCurrentStage]
   );

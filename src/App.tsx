@@ -29,6 +29,7 @@ import { LeaderboardModal } from './components/LeaderboardModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { OnScreenTimerWidget } from './components/OnScreenTimerWidget';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { ActiveRedCarpetClip, RedCarpetEmbedPlayer } from './components/RedCarpetEmbedPlayer';
 import { SafariStage } from './components/SafariStage';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import {
@@ -48,6 +49,7 @@ import {
   SoundPresetId,
   StageCreatureInstance,
 } from './types/safari';
+import { getPlayableRedCarpetEmbed } from './data/redCarpetAudio';
 import { playCreatureSound, playTimerFinishedSound } from './utils/chimes';
 import {
   ACTIVE_CLASS_KEY,
@@ -318,6 +320,29 @@ export default function App() {
     return Math.min(100, Math.max(0, base + volumeOffset));
   }, [audio.micActive, audio.volume, volumeOffset]);
 
+  const [activeRedCarpetClip, setActiveRedCarpetClip] = useState<ActiveRedCarpetClip | null>(null);
+  const redCarpetClipSeqRef = useRef(0);
+
+  const triggerRedCarpetEmbed = useCallback((creature: SafariCreature) => {
+    if (creature.worldId !== 'world-red-carpet' && !creature.presetId?.startsWith('rc_')) {
+      return;
+    }
+    const entry = getPlayableRedCarpetEmbed(creature.presetId);
+    if (!entry) return;
+    redCarpetClipSeqRef.current += 1;
+    setActiveRedCarpetClip({
+      key: Date.now() + redCarpetClipSeqRef.current,
+      creatureName: creature.name,
+      entry,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (activeWorld?.id !== 'world-red-carpet') {
+      setActiveRedCarpetClip(null);
+    }
+  }, [activeWorld?.id]);
+
   const engine = useSafariEngine(
     activeClass.id,
     activeWorld,
@@ -325,7 +350,8 @@ export default function App() {
     perceivedVolume,
     settings,
     activeClass.sightings,
-    handleCreatureSpotted
+    handleCreatureSpotted,
+    triggerRedCarpetEmbed
   );
 
   const activeWorldRef = useRef(activeWorld);
@@ -1401,6 +1427,7 @@ export default function App() {
           }}
           onAddCreature={handleManualAddCreature}
           onRemoveCreature={handleManualRemoveCreature}
+          onPlayRedCarpetClip={triggerRedCarpetEmbed}
         />
       )}
 
@@ -1446,6 +1473,14 @@ export default function App() {
           creature={inspectedCreature}
           world={activeWorld}
           onClose={() => setInspectedCreature(null)}
+          onPlayRedCarpetClip={triggerRedCarpetEmbed}
+        />
+      )}
+
+      {activeRedCarpetClip && (
+        <RedCarpetEmbedPlayer
+          clip={activeRedCarpetClip}
+          onDismiss={() => setActiveRedCarpetClip(null)}
         />
       )}
 

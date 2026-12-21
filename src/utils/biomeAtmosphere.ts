@@ -396,10 +396,32 @@ const BIOME_PROFILES: Record<string, BiomeAtmosphereProfile> = {
       front: makeMatrix(1.0, 1.0, 0.98, 0.01, 0.012, 0.008),
     },
   },
+  redCarpet: {
+    key: 'red-carpet',
+    backdropScaleClass: 'scale-100',
+    groundShadowRgba: 'rgba(68, 12, 18, 0.42)',
+    nestleBottomFeet: true,
+    underwaterTint: false,
+    cosmicRimShadow: null,
+    midHazeGradient: 'none',
+    sunbeamColor: 'rgba(255, 238, 188, 0.16)',
+    sunbeamOpacity: 0.48,
+    foregroundTuftColor: '#7F1D1D',
+    foregroundTuftHighlight: '#FBBF24',
+    foregroundCoverStyle: 'grass',
+    matrices: {
+      back: makeMatrix(0.96, 0.94, 0.92, 0.04, 0.025, 0.02),
+      mid: makeMatrix(0.99, 0.97, 0.96, 0.02, 0.012, 0.01),
+      front: makeMatrix(1.0, 1.0, 1.0, 0.0, 0.0, 0.0),
+    },
+  },
 };
 
 export function resolveBiomeAtmosphere(world: SafariWorld): BiomeAtmosphereProfile {
   const id = world.id.toLowerCase();
+  if (id.includes('red-carpet')) {
+    return BIOME_PROFILES.redCarpet;
+  }
   if (id.includes('pokemon') || id.includes('kanto')) {
     return BIOME_PROFILES.pokemon;
   }

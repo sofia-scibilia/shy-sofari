@@ -524,6 +524,20 @@ export const CreatureArtwork: React.FC<CreatureArtworkProps> = React.memo(({
     );
   }
 
+  if (creature.artworkType === 'preset' && creature.presetId?.startsWith('rc_')) {
+    return (
+      <div
+        role="img"
+        aria-label={silhouette ? 'Undiscovered Red Carpet star silhouette' : creature.name}
+        className={`w-full h-full flex items-center justify-center rounded-full border border-dashed border-amber-300/70 bg-red-950/25 text-amber-200/90 ${silhouetteFilter} ${className}`}
+      >
+        <span className="text-xs font-semibold tracking-wide px-2 text-center">
+          {silhouette ? '?' : '★'}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`w-full h-full flex items-center justify-center ${storybookClass} ${silhouetteFilter} ${className}`}

@@ -46,7 +46,8 @@ export type SoundPresetId =
   | 'circus-fanfare'
   | 'prehistoric-roar'
   | 'volleyball-rally'
-  | 'pokemon-spark';
+  | 'pokemon-spark'
+  | 'red-carpet-applause';
 
 export type CustomBodyShape =
   | 'quadruped'

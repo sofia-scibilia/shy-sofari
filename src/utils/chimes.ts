@@ -23,6 +23,7 @@ export const SOUND_PRESET_OPTIONS: Array<{ id: SoundPresetId; label: string }> =
   { id: 'prehistoric-roar', label: 'Prehistoric · Dinosaur Roar & Valley' },
   { id: 'volleyball-rally', label: 'Volleyball · Crisp Bump, Set & Whistle' },
   { id: 'pokemon-spark', label: 'Pokémon · Meadow Sparkle & Elemental Call' },
+  { id: 'red-carpet-applause', label: 'Red Carpet · Premiere Sparkle' },
   { id: 'space-cosmic', label: 'Space · Cosmic Nebula Synth' },
   { id: 'sleigh-bells', label: 'Christmas · Sleigh Bells' },
   { id: 'chime-bell', label: 'Classroom Bell Chime' },
@@ -2700,6 +2701,9 @@ export function playSoundPreset(presetId: SoundPresetId, pitchScale = 1): void {
     case 'pokemon-spark':
       withActiveAudioCtx((c) => playPokemonSound(c, pitchScale, 'spark'));
       break;
+    case 'red-carpet-applause':
+      playCreatureChime(2, pitchScale);
+      break;
     case 'space-cosmic':
       withActiveAudioCtx((c) => playSpaceCosmic(c, pitchScale, 'nebula'));
       break;
@@ -3385,6 +3389,10 @@ export function playCreatureSound(creature: SafariCreature, world?: SafariWorld)
       return;
     }
     withActiveAudioCtx((c) => playVolleyballSound(c, jitter, 'rally'));
+    return;
+  }
+  if (id.startsWith('rc_') || creature.worldId === 'world-red-carpet') {
+    // Red Carpet audio is handled exclusively via verified official YouTube embeds (no TTS / no unofficial fallback).
     return;
   }
   if (id.startsWith('pk_') || creature.worldId === 'world-pokemon') {

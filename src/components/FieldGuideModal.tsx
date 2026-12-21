@@ -5,11 +5,13 @@ import { playCreatureSound } from '../utils/chimes';
 import { CreatureArtwork } from './CreatureArtwork';
 import { RarityShine } from './RarityShine';
 import { getDeepSpacePhoto } from '../data/deepSpacePhotos';
+import { hasPlayableRedCarpetEmbed } from '../data/redCarpetAudio';
 
 interface FieldGuideModalProps {
   creature: SafariCreature | null;
   world?: SafariWorld;
   onClose: () => void;
+  onPlayRedCarpetClip?: (creature: SafariCreature) => void;
 }
 
 const SHYNESS_LABELS: Record<1 | 2 | 3, string> = {
@@ -30,6 +32,7 @@ export const FieldGuideModal: React.FC<FieldGuideModalProps> = ({
   creature,
   world,
   onClose,
+  onPlayRedCarpetClip,
 }) => {
   if (!creature) return null;
 
@@ -37,6 +40,9 @@ export const FieldGuideModal: React.FC<FieldGuideModalProps> = ({
   const rarityMeta = RARITY_LABELS[rarity];
   const deepSpacePhoto =
     creature.worldId === 'world-deep-space' ? getDeepSpacePhoto(creature.presetId) : undefined;
+  const isRedCarpet = creature.worldId === 'world-red-carpet' || Boolean(creature.presetId?.startsWith('rc_'));
+  const showPlaySound =
+    !isRedCarpet || hasPlayableRedCarpetEmbed(creature.presetId);
 
   return (
     <div
@@ -91,14 +97,22 @@ export const FieldGuideModal: React.FC<FieldGuideModalProps> = ({
                 {creature.name}
               </h2>
               <p className="mt-1 text-sm italic text-slate-500">{creature.speciesTag}</p>
-              <button
-                type="button"
-                onClick={() => playCreatureSound(creature, world)}
-                className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                Play Sound
-              </button>
+              {showPlaySound && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isRedCarpet) {
+                      onPlayRedCarpetClip?.(creature);
+                    } else {
+                      playCreatureSound(creature, world);
+                    }
+                  }}
+                  className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  {isRedCarpet ? 'Play Clip' : 'Play Sound'}
+                </button>
+              )}
             </div>
           </div>
 

@@ -94,8 +94,16 @@ export const CreatureStageItem: React.FC<CreatureStageItemProps> = React.memo(({
   const isPrehistoric = Boolean(creature.presetId?.startsWith('pre_'));
   const isVolleyball = Boolean(creature.presetId?.startsWith('vb_'));
   const isPokemon = Boolean(creature.presetId?.startsWith('pk_'));
+  const isRedCarpet = Boolean(creature.presetId?.startsWith('rc_'));
   const isActiveWorld =
-    isOlympus || isDanceClass || isBattleIsland || isCircus || isPrehistoric || isVolleyball || isPokemon;
+    isOlympus ||
+    isDanceClass ||
+    isBattleIsland ||
+    isCircus ||
+    isPrehistoric ||
+    isVolleyball ||
+    isPokemon ||
+    isRedCarpet;
   const isGroundVehicle = movement === 'walk' && isVehicle;
   const naturallyFacesLeft = creature.presetId === 'gp_golden_f1';
   const baseY = useMemo(
@@ -262,8 +270,8 @@ export const CreatureStageItem: React.FC<CreatureStageItemProps> = React.memo(({
         } else {
           // Grounded walking / hopping / studio dancing: stay on terrain line and pick open spots away from overlapping neighbors
           const maxStride = isActiveWorld ? 18 : 11;
-          const minXLimit = isPrehistoric ? 40 : isVolleyball ? 29 : safeMarginX; // keep Prehistoric/Volleyball walkers out of water
-          const maxXLimit = isOlympus ? 66 : isPokemon ? 54 : 100 - safeMarginX; // keep Olympus/Pokemon walkers out of right-side pond/pool
+          const minXLimit = isRedCarpet ? 26 : isPrehistoric ? 40 : isVolleyball ? 29 : safeMarginX; // keep Red Carpet stars on central carpet; keep Prehistoric/Volleyball walkers out of water
+          const maxXLimit = isRedCarpet ? 74 : isOlympus ? 66 : isPokemon ? 54 : 100 - safeMarginX; // keep Red Carpet stars between stanchions; keep Olympus/Pokemon walkers out of right-side pond/pool
           duration = Math.round(
             isActiveWorld
               ? 2300 + Math.random() * 1500
@@ -299,9 +307,11 @@ export const CreatureStageItem: React.FC<CreatureStageItemProps> = React.memo(({
             }
           }
           nextX = bestX;
-          nextY = isActiveWorld
-            ? clamp(baseY + (Math.random() * 2 - 1) * 3.2, 50, 85)
-            : baseY;
+          nextY = isRedCarpet
+            ? clamp(baseY + (Math.random() * 2 - 1) * 2.5, 62, 84)
+            : isActiveWorld
+              ? clamp(baseY + (Math.random() * 2 - 1) * 3.2, 50, 85)
+              : baseY;
         }
 
         const deltaX = nextX - posRef.current.x;
@@ -329,7 +339,7 @@ export const CreatureStageItem: React.FC<CreatureStageItemProps> = React.memo(({
       if (moveTimerId !== null) window.clearTimeout(moveTimerId);
       if (settleTimerId !== null) window.clearTimeout(settleTimerId);
     };
-  }, [effectiveVisible, isStartled, freezeMovement, creature.x, creature.scale, baseY, movement, isGroundVehicle, isOlympus, isPrehistoric, isVolleyball, isPokemon, isActiveWorld, instanceId]);
+  }, [effectiveVisible, isStartled, freezeMovement, creature.x, creature.scale, baseY, movement, isGroundVehicle, isOlympus, isPrehistoric, isVolleyball, isPokemon, isRedCarpet, isActiveWorld, instanceId]);
 
   // Natural atmospheric depth perspective & realistic size contrast across species
   const layerScale = creature.layer === 'back' ? 0.82 : creature.layer === 'mid' ? 0.94 : 1.04;
@@ -469,6 +479,15 @@ export const CreatureStageItem: React.FC<CreatureStageItemProps> = React.memo(({
                 </span>
                 <span className="block truncate text-[9px] font-medium text-sky-100/90">
                   {deepSpacePhoto.credit}
+                </span>
+              </span>
+            );
+          }
+          if (isRedCarpet) {
+            return (
+              <span className="pointer-events-none absolute top-full mt-1 left-1/2 -translate-x-1/2 max-w-[156px] w-max rounded-full bg-slate-950/75 border border-amber-300/35 px-2.5 py-0.5 text-center leading-tight text-white shadow-sm">
+                <span className="block truncate text-[10px] font-semibold text-white">
+                  {creature.name}
                 </span>
               </span>
             );
