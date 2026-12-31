@@ -5,7 +5,7 @@ import { playCreatureSound } from '../utils/chimes';
 import { CreatureArtwork } from './CreatureArtwork';
 import { RarityShine } from './RarityShine';
 import { getDeepSpacePhoto } from '../data/deepSpacePhotos';
-import { hasPlayableRedCarpetEmbed } from '../data/redCarpetAudio';
+import { hasPlayableRedCarpetSound } from '../data/redCarpetAudio';
 
 interface FieldGuideModalProps {
   creature: SafariCreature | null;
@@ -42,7 +42,7 @@ export const FieldGuideModal: React.FC<FieldGuideModalProps> = ({
     creature.worldId === 'world-deep-space' ? getDeepSpacePhoto(creature.presetId) : undefined;
   const isRedCarpet = creature.worldId === 'world-red-carpet' || Boolean(creature.presetId?.startsWith('rc_'));
   const showPlaySound =
-    !isRedCarpet || hasPlayableRedCarpetEmbed(creature.presetId);
+    !isRedCarpet || hasPlayableRedCarpetSound(creature.presetId);
 
   return (
     <div
@@ -110,7 +110,7 @@ export const FieldGuideModal: React.FC<FieldGuideModalProps> = ({
                   className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-colors cursor-pointer"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
-                  {isRedCarpet ? 'Play Clip' : 'Play Sound'}
+                  Play Sound
                 </button>
               )}
             </div>

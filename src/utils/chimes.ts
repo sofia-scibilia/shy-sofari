@@ -3392,7 +3392,7 @@ export function playCreatureSound(creature: SafariCreature, world?: SafariWorld)
     return;
   }
   if (id.startsWith('rc_') || creature.worldId === 'world-red-carpet') {
-    // Red Carpet audio is handled exclusively via verified official YouTube embeds (no TTS / no unofficial fallback).
+    // Red Carpet audio is handled exclusively via self-contained Web Audio API jingles (utils/redCarpetSynth.ts).
     return;
   }
   if (id.startsWith('pk_') || creature.worldId === 'world-pokemon') {

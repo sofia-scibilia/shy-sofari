@@ -14,8 +14,10 @@ import {
   MicOff,
   Pause,
   Play,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Ticket,
   Trophy,
   Users,
   Volume2,
@@ -24,12 +26,13 @@ import {
 } from 'lucide-react';
 import { ClassesModal } from './components/ClassesModal';
 import { CollectionModal } from './components/CollectionModal';
+import { ChildrenHelpQueuePanel } from './components/ChildrenHelpQueuePanel';
 import { FieldGuideModal } from './components/FieldGuideModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { TeacherHelpQueuePanel } from './components/TeacherHelpQueuePanel';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { OnScreenTimerWidget } from './components/OnScreenTimerWidget';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { ActiveRedCarpetClip, RedCarpetEmbedPlayer } from './components/RedCarpetEmbedPlayer';
 import { SafariStage } from './components/SafariStage';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import {
@@ -49,7 +52,13 @@ import {
   SoundPresetId,
   StageCreatureInstance,
 } from './types/safari';
-import { getPlayableRedCarpetEmbed } from './data/redCarpetAudio';
+import { getRedCarpetSoundProfile } from './data/redCarpetAudio';
+import {
+  playRedCarpetJingle,
+  resumeAndPlayPendingRedCarpetJingle,
+  stopRedCarpetJingle,
+  unlockRedCarpetAudio,
+} from './utils/redCarpetSynth';
 import { playCreatureSound, playTimerFinishedSound } from './utils/chimes';
 import {
   ACTIVE_CLASS_KEY,
@@ -73,6 +82,13 @@ import {
   saveStageProgress,
   saveWorlds,
 } from './utils/storage';
+import {
+  HELP_QUEUE_STORAGE_KEY,
+  HelpQueueState,
+  loadHelpQueueState,
+  migrateLegacyHelpQueueRosters,
+  saveHelpQueueState,
+} from './utils/helpQueueStorage';
 
 function formatTimer(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -94,6 +110,12 @@ export default function App() {
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [worldSwitcherOpen, setWorldSwitcherOpen] = useState(false);
   const [timerComposerOpen, setTimerComposerOpen] = useState(false);
+  const [teacherPanelOpen, setTeacherPanelOpen] = useState(false);
+  const [childrenPanelOpen, setChildrenPanelOpen] = useState(false);
+  const [topQueuePanel, setTopQueuePanel] = useState<'teacher' | 'children'>('children');
+  const [helpQueueState, setHelpQueueState] = useState<HelpQueueState>(() =>
+    loadHelpQueueState()
+  );
   const [onScreenTimers, setOnScreenTimers] = useState<OnScreenTimer[]>(() =>
     loadOnScreenTimers()
   );
@@ -103,6 +125,8 @@ export default function App() {
   const worldSwitcherRef = useRef<HTMLDivElement | null>(null);
   const onScreenTimersRef = useRef(onScreenTimers);
   onScreenTimersRef.current = onScreenTimers;
+  const helpQueueStateRef = useRef(helpQueueState);
+  helpQueueStateRef.current = helpQueueState;
 
   const incrementVolumeOffset = useCallback(() => {
     setVolumeOffset((prev) => Math.min(100, prev + 5));
@@ -179,6 +203,10 @@ export default function App() {
   }, [onScreenTimers]);
 
   useEffect(() => {
+    saveHelpQueueState(helpQueueState);
+  }, [helpQueueState]);
+
+  useEffect(() => {
     let mounted = true;
     loadSafariState().then((data) => {
       if (!mounted) return;
@@ -186,6 +214,9 @@ export default function App() {
       setCreatures(data.creatures);
       setClasses(data.classes);
       setActiveClassId(data.activeClassId);
+      setHelpQueueState((prev) =>
+        migrateLegacyHelpQueueRosters(prev, data.classes, data.activeClassId)
+      );
       setSettings(data.settings);
       setLoaded(true);
     });
@@ -198,6 +229,7 @@ export default function App() {
   useEffect(() => {
     const flushTimers = () => {
       saveOnScreenTimers(onScreenTimersRef.current);
+      saveHelpQueueState(helpQueueStateRef.current);
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') {
@@ -218,6 +250,8 @@ export default function App() {
         setActiveClassId(e.newValue);
       } else if (e.key === ONSCREEN_TIMERS_KEY) {
         setOnScreenTimers(loadOnScreenTimers());
+      } else if (e.key === HELP_QUEUE_STORAGE_KEY) {
+        setHelpQueueState(loadHelpQueueState());
       } else if (e.key === SETTINGS_KEY && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue) as Partial<SafariSettings>;
@@ -251,6 +285,12 @@ export default function App() {
     () => classes.find((c) => c.id === activeClassId) || classes[0] || DEFAULT_CLASS,
     [classes, activeClassId]
   );
+
+  const activeClassQueueCount = useMemo(
+    () => helpQueueState.queue.filter((t) => t.classId === activeClass.id).length,
+    [helpQueueState.queue, activeClass.id]
+  );
+  const activeClassCalledTicket = helpQueueState.calledByClassId[activeClass.id] ?? null;
 
   const excludedWorldSet = useMemo(
     () => new Set(activeClass.excludedWorldIds || []),
@@ -320,28 +360,97 @@ export default function App() {
     return Math.min(100, Math.max(0, base + volumeOffset));
   }, [audio.micActive, audio.volume, volumeOffset]);
 
-  const [activeRedCarpetClip, setActiveRedCarpetClip] = useState<ActiveRedCarpetClip | null>(null);
+  const [activeRedCarpetSpawn, setActiveRedCarpetSpawn] = useState<{
+    key: number;
+    creatureId: string;
+    source: 'spawn' | 'manual';
+  } | null>(null);
+  const [redCarpetSoundBlocked, setRedCarpetSoundBlocked] = useState(false);
   const redCarpetClipSeqRef = useRef(0);
+  const redCarpetClipSeenRef = useRef<number | null>(null);
 
-  const triggerRedCarpetEmbed = useCallback((creature: SafariCreature) => {
-    if (creature.worldId !== 'world-red-carpet' && !creature.presetId?.startsWith('rc_')) {
-      return;
-    }
-    const entry = getPlayableRedCarpetEmbed(creature.presetId);
-    if (!entry) return;
-    redCarpetClipSeqRef.current += 1;
-    setActiveRedCarpetClip({
-      key: Date.now() + redCarpetClipSeqRef.current,
-      creatureName: creature.name,
-      entry,
+  const bumpAudioUnlock = useCallback(() => {
+    void resumeAndPlayPendingRedCarpetJingle({
+      onEnded: () => setActiveRedCarpetSpawn(null),
+    }).then((unlocked) => {
+      if (unlocked) {
+        setRedCarpetSoundBlocked(false);
+      }
     });
   }, []);
 
+  const triggerRedCarpetSound = useCallback(
+    (creature: SafariCreature, source: 'spawn' | 'manual' = 'spawn') => {
+      if (creature.worldId !== 'world-red-carpet' && !creature.presetId?.startsWith('rc_')) {
+        return;
+      }
+      const profile = getRedCarpetSoundProfile(creature.presetId);
+      if (!profile || profile.category === 'silent') {
+        // Always stop any previous jingle when a silent character (Khaby Lame) arrives
+        stopRedCarpetJingle();
+        setRedCarpetSoundBlocked(false);
+        setActiveRedCarpetSpawn(null);
+        return;
+      }
+      redCarpetClipSeqRef.current += 1;
+      const nextKey = Date.now() + redCarpetClipSeqRef.current;
+      redCarpetClipSeenRef.current = null;
+      setActiveRedCarpetSpawn({
+        key: nextKey,
+        creatureId: creature.id,
+        source,
+      });
+      playRedCarpetJingle(profile, creature.name, {
+        onStarted: () => setRedCarpetSoundBlocked(false),
+        onBlocked: () => setRedCarpetSoundBlocked(true),
+        onEnded: () => {
+          setRedCarpetSoundBlocked(false);
+          setActiveRedCarpetSpawn((curr) => (curr?.key === nextKey ? null : curr));
+        },
+      });
+    },
+    []
+  );
+
+  const handleManualPlayRedCarpetClip = useCallback(
+    (creature: SafariCreature) => {
+      void unlockRedCarpetAudio();
+      triggerRedCarpetSound(creature, 'manual');
+    },
+    [triggerRedCarpetSound]
+  );
+
+  // Stop any Red Carpet audio when switching away from the Red Carpet world
   useEffect(() => {
     if (activeWorld?.id !== 'world-red-carpet') {
-      setActiveRedCarpetClip(null);
+      stopRedCarpetJingle();
+      setRedCarpetSoundBlocked(false);
+      setActiveRedCarpetSpawn(null);
     }
   }, [activeWorld?.id]);
+
+  // Stop Red Carpet synth on component unmount
+  useEffect(() => {
+    return () => {
+      stopRedCarpetJingle();
+    };
+  }, []);
+
+  // Unlock blocked arrival jingle automatically on next user interaction anywhere in the game
+  useEffect(() => {
+    if (!redCarpetSoundBlocked) return;
+    const handleUnlock = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-rc-sound-on="true"]')) return;
+      bumpAudioUnlock();
+    };
+    window.addEventListener('pointerdown', handleUnlock, { once: true, capture: true });
+    window.addEventListener('keydown', handleUnlock, { once: true, capture: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleUnlock, { capture: true });
+      window.removeEventListener('keydown', handleUnlock, { capture: true });
+    };
+  }, [redCarpetSoundBlocked, bumpAudioUnlock]);
 
   const engine = useSafariEngine(
     activeClass.id,
@@ -351,8 +460,25 @@ export default function App() {
     settings,
     activeClass.sightings,
     handleCreatureSpotted,
-    triggerRedCarpetEmbed
+    triggerRedCarpetSound
   );
+
+  // Stop arrival audio immediately if the spawned celebrity gets startled or leaves the stage
+  useEffect(() => {
+    if (!activeRedCarpetSpawn || activeRedCarpetSpawn.source !== 'spawn') return;
+    const { key, creatureId } = activeRedCarpetSpawn;
+    const isOnStage = engine.stageInstances.some((inst) => inst.creatureId === creatureId);
+    const isStartled = engine.startledCreatureIds.includes(creatureId);
+    if (isOnStage && !isStartled) {
+      redCarpetClipSeenRef.current = key;
+      return;
+    }
+    if (isStartled || (redCarpetClipSeenRef.current === key && !isOnStage)) {
+      stopRedCarpetJingle();
+      setRedCarpetSoundBlocked(false);
+      setActiveRedCarpetSpawn(null);
+    }
+  }, [activeRedCarpetSpawn, engine.stageInstances, engine.startledCreatureIds]);
 
   const activeWorldRef = useRef(activeWorld);
   activeWorldRef.current = activeWorld;
@@ -998,6 +1124,32 @@ export default function App() {
         onRemoveTimer={handleRemoveOnScreenTimer}
       />
 
+      {/* Separate Non-Blocking Floating Teacher & Children Help Queue Panels */}
+      <TeacherHelpQueuePanel
+        open={teacherPanelOpen}
+        gameClasses={classes}
+        activeClass={activeClass}
+        state={helpQueueState}
+        zIndex={topQueuePanel === 'teacher' ? 46 : 45}
+        onFocus={() => setTopQueuePanel('teacher')}
+        onSelectGameClass={handleSelectClass}
+        onChangeState={setHelpQueueState}
+        onClose={() => setTeacherPanelOpen(false)}
+      />
+      <ChildrenHelpQueuePanel
+        open={childrenPanelOpen}
+        activeClass={activeClass}
+        state={helpQueueState}
+        zIndex={topQueuePanel === 'children' ? 46 : 45}
+        onFocus={() => setTopQueuePanel('children')}
+        onChangeState={setHelpQueueState}
+        onOpenTeacherStudents={() => {
+          setTeacherPanelOpen(true);
+          setTopQueuePanel('teacher');
+        }}
+        onClose={() => setChildrenPanelOpen(false)}
+      />
+
       {/* Top HUD Bar or Compact Hidden-Controls Strip */}
       {!settings.projectorCleanMode ? (
         <header className="absolute inset-x-0 top-0 z-40 px-3 sm:px-6 py-3 sm:py-4 flex flex-wrap lg:flex-nowrap items-start lg:items-center justify-between gap-x-3 gap-y-2">
@@ -1069,7 +1221,90 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => (audio.micActive ? audio.disableMicrophone() : audio.enableMicrophone())}
+              onClick={() => {
+                setChildrenPanelOpen((prev) => {
+                  const next = !prev;
+                  if (next) setTopQueuePanel('children');
+                  return next;
+                });
+              }}
+              aria-pressed={childrenPanelOpen}
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                childrenPanelOpen
+                  ? 'bg-emerald-500/95 border-emerald-300/60 text-slate-950'
+                  : 'bg-slate-950/80 border-white/20 text-white hover:bg-slate-900/95'
+              }`}
+            >
+              <Ticket
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  childrenPanelOpen ? 'text-slate-950' : 'text-emerald-300'
+                }`}
+              />
+              <span className="hidden sm:inline">Children</span>
+              {(activeClassCalledTicket || activeClassQueueCount > 0) && (
+                <span
+                  className={`font-mono-tabular px-1.5 py-0.5 text-[10px] leading-none font-bold rounded-full ${
+                    activeClassCalledTicket
+                      ? childrenPanelOpen
+                        ? 'bg-slate-950 text-amber-300'
+                        : 'bg-amber-400 text-slate-950'
+                      : childrenPanelOpen
+                        ? 'bg-slate-950/85 text-white'
+                        : 'bg-emerald-500/90 text-slate-950'
+                  }`}
+                >
+                  {activeClassCalledTicket
+                    ? `#${activeClassCalledTicket.number}`
+                    : activeClassQueueCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setTeacherPanelOpen((prev) => {
+                  const next = !prev;
+                  if (next) setTopQueuePanel('teacher');
+                  return next;
+                });
+              }}
+              aria-pressed={teacherPanelOpen}
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                teacherPanelOpen
+                  ? 'bg-amber-400/95 border-amber-200/70 text-slate-950'
+                  : 'bg-slate-950/80 border-white/20 text-white hover:bg-slate-900/95'
+              }`}
+            >
+              <ShieldCheck
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  teacherPanelOpen ? 'text-slate-950' : 'text-amber-300'
+                }`}
+              />
+              <span className="hidden sm:inline">Teacher</span>
+              {activeClassQueueCount > 0 && (
+                <span
+                  className={`font-mono-tabular px-1.5 py-0.5 text-[10px] leading-none font-bold rounded-full ${
+                    teacherPanelOpen
+                      ? 'bg-slate-950 text-amber-300'
+                      : 'bg-amber-400 text-slate-950'
+                  }`}
+                >
+                  {activeClassQueueCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                bumpAudioUnlock();
+                if (audio.micActive) {
+                  audio.disableMicrophone();
+                } else {
+                  audio.enableMicrophone();
+                }
+              }}
               className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 audio.micActive
                   ? 'bg-emerald-600/95 border-emerald-400/50 text-white hover:bg-emerald-600'
@@ -1243,7 +1478,10 @@ export default function App() {
           {!audio.micActive && (
             <button
               type="button"
-              onClick={() => audio.enableMicrophone()}
+              onClick={() => {
+                bumpAudioUnlock();
+                audio.enableMicrophone();
+              }}
               className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 hover:bg-emerald-400 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Mic className="w-3.5 h-3.5" />
@@ -1292,7 +1530,10 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => engine.setPaused(!engine.paused)}
+              onClick={() => {
+                bumpAudioUnlock();
+                engine.setPaused(!engine.paused);
+              }}
               className={`px-2.5 py-1.5 w-[68px] text-center shrink-0 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 engine.paused
                   ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
@@ -1427,7 +1668,7 @@ export default function App() {
           }}
           onAddCreature={handleManualAddCreature}
           onRemoveCreature={handleManualRemoveCreature}
-          onPlayRedCarpetClip={triggerRedCarpetEmbed}
+          onPlayRedCarpetClip={handleManualPlayRedCarpetClip}
         />
       )}
 
@@ -1473,15 +1714,21 @@ export default function App() {
           creature={inspectedCreature}
           world={activeWorld}
           onClose={() => setInspectedCreature(null)}
-          onPlayRedCarpetClip={triggerRedCarpetEmbed}
+          onPlayRedCarpetClip={handleManualPlayRedCarpetClip}
         />
       )}
 
-      {activeRedCarpetClip && (
-        <RedCarpetEmbedPlayer
-          clip={activeRedCarpetClip}
-          onDismiss={() => setActiveRedCarpetClip(null)}
-        />
+      {redCarpetSoundBlocked && (
+        <button
+          type="button"
+          data-rc-sound-on="true"
+          onClick={bumpAudioUnlock}
+          aria-label="sound on"
+          className="fixed right-4 bottom-24 z-[60] flex items-center gap-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 py-2 text-xs font-bold shadow-[0_8px_24px_rgba(0,0,0,0.45)] border border-amber-200/80 transition-colors cursor-pointer"
+        >
+          <Volume2 className="w-3.5 h-3.5 shrink-0" />
+          <span>sound on</span>
+        </button>
       )}
 
       <OfflineIndicator />

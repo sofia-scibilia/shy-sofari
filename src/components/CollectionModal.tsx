@@ -5,7 +5,7 @@ import { formatLegacyCreatureLabel } from '../utils/shySafariImport';
 import { CreatureArtwork } from './CreatureArtwork';
 import { RarityShine } from './RarityShine';
 import { getDeepSpacePhoto } from '../data/deepSpacePhotos';
-import { hasPlayableRedCarpetEmbed } from '../data/redCarpetAudio';
+import { hasPlayableRedCarpetSound } from '../data/redCarpetAudio';
 
 interface CollectionModalProps {
   open: boolean;
@@ -428,12 +428,12 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
                       </button>
                       {onPlayRedCarpetClip &&
                         creature.worldId === 'world-red-carpet' &&
-                        hasPlayableRedCarpetEmbed(creature.presetId) && (
+                        hasPlayableRedCarpetSound(creature.presetId) && (
                           <button
                             type="button"
                             onClick={() => onPlayRedCarpetClip(creature)}
-                            aria-label={`Play clip for ${creature.name}`}
-                            title={`Play official clip for ${creature.name}`}
+                            aria-label={`Play sound for ${creature.name}`}
+                            title={`Play jingle for ${creature.name}`}
                             className="inline-flex items-center justify-center w-8 h-7 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer shrink-0"
                           >
                             <Play className="w-3.5 h-3.5 fill-current" />
