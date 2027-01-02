@@ -2,13 +2,17 @@ import { BUILT_IN_CREATURES, BUILT_IN_WORLDS } from '../data/builtInWorlds';
 import {
   ClassRoster,
   CreatureRarity,
+  ExportedPresentCreature,
+  ExportedWorldStageSnapshot,
   MovementStyle,
   SafariCreature,
   SafariWorld,
   ShySafariProgressExport,
   SoundPresetId,
+  StageCreatureInstance,
 } from '../types/safari';
 import { inferMovementFromText } from './creatureLocomotion';
+import type { StageProgressSnapshot } from './storage';
 
 // Maps original www.shysafari.com sightings keys ("biome:slug") to our built-in creature IDs
 export const ORIGINAL_TO_INTERNAL_MAP: Record<string, string> = {
@@ -405,7 +409,25 @@ export function extractShySafariContentFromProgress(
 
   const allKeys = new Set<string>();
   payload.classes.forEach((cls) => {
+    if (!cls || typeof cls !== 'object') return;
     Object.keys(cls.sightings || {}).forEach((k) => allKeys.add(k));
+    if (Array.isArray(cls.presentCreatures)) {
+      cls.presentCreatures.forEach((item) => {
+        if (item && typeof item === 'object' && typeof item.speciesKey === 'string' && item.speciesKey.trim()) {
+          allKeys.add(item.speciesKey.trim());
+        }
+      });
+    }
+    if (cls.onStageByWorld && typeof cls.onStageByWorld === 'object') {
+      Object.values(cls.onStageByWorld).forEach((snap) => {
+        if (!snap || typeof snap !== 'object' || !Array.isArray(snap.stageInstances)) return;
+        snap.stageInstances.forEach((item) => {
+          if (item && typeof item === 'object' && typeof item.speciesKey === 'string' && item.speciesKey.trim()) {
+            allKeys.add(item.speciesKey.trim());
+          }
+        });
+      });
+    }
   });
 
   let idx = 0;
@@ -441,54 +463,288 @@ export function extractShySafariContentFromProgress(
   };
 }
 
-export function importShySafariProgress(
-  payload: ShySafariProgressExport,
-  allCreatures: SafariCreature[] = BUILT_IN_CREATURES
-): {
+function getSpeciesKeyForCreature(
+  creatureId: string,
+  creature?: SafariCreature
+): string {
+  const mapped = INTERNAL_TO_ORIGINAL_MAP[creatureId];
+  if (mapped) return mapped;
+  if (creatureId.startsWith('cr-ss-')) {
+    const rest = creatureId.replace(/^cr-ss-/, '');
+    const dashIdx = rest.indexOf('-');
+    return dashIdx > 0 ? `${rest.slice(0, dashIdx)}:${rest.slice(dashIdx + 1)}` : rest;
+  }
+  if (creature) {
+    return `${creature.worldId.replace('world-', '')}:${creature.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')}`;
+  }
+  return creatureId;
+}
+
+function sanitizeFiniteNumber(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(min, Math.min(max, value));
+}
+
+function resolveImportedCreature(
+  raw: Record<string, unknown>,
+  creatureMap: Map<string, SafariCreature>
+): SafariCreature | undefined {
+  if (typeof raw.creatureId === 'string' && creatureMap.has(raw.creatureId)) {
+    return creatureMap.get(raw.creatureId);
+  }
+  if (typeof raw.speciesKey === 'string' && raw.speciesKey.trim()) {
+    const key = raw.speciesKey.trim();
+    const mappedId = ORIGINAL_TO_INTERNAL_MAP[key];
+    if (mappedId && creatureMap.has(mappedId)) return creatureMap.get(mappedId);
+    const ssId = getShySafariCreatureId(key);
+    if (creatureMap.has(ssId)) return creatureMap.get(ssId);
+    if (creatureMap.has(key)) return creatureMap.get(key);
+  }
+  return undefined;
+}
+
+function sanitizeImportedInstance(
+  raw: unknown,
+  fallbackWorldId: string | undefined,
+  creatureMap: Map<string, SafariCreature>,
+  validWorldIds: Set<string>,
+  usedInstanceIds: Set<string>,
+  index: number
+): { worldId: string; instance: StageCreatureInstance } | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const creature = resolveImportedCreature(obj, creatureMap);
+  if (!creature) return null;
+
+  const rawWorldId =
+    typeof obj.worldId === 'string' && obj.worldId.trim() ? obj.worldId.trim() : fallbackWorldId;
+  const worldId =
+    rawWorldId && (validWorldIds.size === 0 || validWorldIds.has(rawWorldId))
+      ? rawWorldId
+      : creature.worldId;
+
+  const baseId =
+    typeof obj.instanceId === 'string' && obj.instanceId.trim()
+      ? obj.instanceId.trim()
+      : `inst-import-${index}-${creature.id}`;
+  let instanceId = baseId;
+  let suffix = 1;
+  while (usedInstanceIds.has(instanceId)) {
+    instanceId = `${baseId}-dup${suffix++}`;
+  }
+  usedInstanceIds.add(instanceId);
+
+  const instance: StageCreatureInstance = {
+    instanceId,
+    creatureId: creature.id,
+    offsetX: sanitizeFiniteNumber(obj.offsetX, 0, -60, 60),
+    offsetY: sanitizeFiniteNumber(obj.offsetY, 0, -60, 60),
+    scaleMod: sanitizeFiniteNumber(obj.scaleMod, 1, 0.25, 2.5),
+    ...(typeof obj.flipXMod === 'boolean' ? { flipXMod: obj.flipXMod } : {}),
+  };
+
+  return { worldId, instance };
+}
+
+export interface ImportedShySafariProgressResult {
   classes: ClassRoster[];
   activeClassId: string;
   importedCount: number;
   mappedCount: number;
-} {
-  const creatureById = new Set(allCreatures.map((c) => c.id));
+  restoredPresentCount: number;
+  /** Populated ONLY for classes whose export included stage data (v2+). Legacy v1 omits keys here. */
+  stageProgressByClassId: Record<string, Record<string, StageProgressSnapshot>>;
+}
+
+export function importShySafariProgress(
+  payload: ShySafariProgressExport,
+  allCreatures: SafariCreature[] = BUILT_IN_CREATURES,
+  allWorlds: SafariWorld[] = BUILT_IN_WORLDS
+): ImportedShySafariProgressResult {
+  const creatureMap = new Map(allCreatures.map((c) => [c.id, c]));
+  const creatureById = new Set(creatureMap.keys());
+  const validWorldIds = new Set(allWorlds.map((w) => w.id));
+  const defaultWorldId = allWorlds[0]?.id || BUILT_IN_WORLDS[0].id;
   let mappedCount = 0;
+  let restoredPresentCount = 0;
+  const stageProgressByClassId: Record<string, Record<string, StageProgressSnapshot>> = {};
 
-  const importedClasses: ClassRoster[] = payload.classes.map((rawClass, idx) => {
-    const sightings: Record<string, number> = {};
-    const legacySightings: Record<string, number> = {};
+  const importedClasses: ClassRoster[] = payload.classes
+    .filter((rawClass): rawClass is NonNullable<typeof rawClass> =>
+      Boolean(rawClass && typeof rawClass === 'object')
+    )
+    .map((rawClass, idx) => {
+      const classId =
+        typeof rawClass.id === 'string' && rawClass.id.trim()
+          ? rawClass.id.trim()
+          : `imported-class-${Date.now()}-${idx}`;
+      const sightings: Record<string, number> = {};
+      const legacySightings: Record<string, number> = {};
 
-    Object.entries(rawClass.sightings || {}).forEach(([origKey, rawCount]) => {
-      const count = Math.max(0, Number(rawCount) || 0);
-      if (count <= 0) return;
+      if (rawClass.sightings && typeof rawClass.sightings === 'object') {
+        Object.entries(rawClass.sightings).forEach(([origKey, rawCount]) => {
+          const count = Math.max(0, Number(rawCount) || 0);
+          if (count <= 0) return;
 
-      // Always preserve the original key losslessly in legacySightings
-      legacySightings[origKey] = count;
+          // Always preserve the original key losslessly in legacySightings
+          legacySightings[origKey] = count;
 
-      const mappedId =
-        ORIGINAL_TO_INTERNAL_MAP[origKey] ||
-        (creatureById.has(getShySafariCreatureId(origKey))
-          ? getShySafariCreatureId(origKey)
-          : undefined);
+          const mappedId =
+            ORIGINAL_TO_INTERNAL_MAP[origKey] ||
+            (creatureById.has(getShySafariCreatureId(origKey))
+              ? getShySafariCreatureId(origKey)
+              : undefined);
 
-      if (mappedId && creatureById.has(mappedId)) {
-        sightings[mappedId] = (sightings[mappedId] || 0) + count;
-        mappedCount += 1;
-      } else if (creatureById.has(origKey)) {
-        sightings[origKey] = (sightings[origKey] || 0) + count;
-        mappedCount += 1;
+          if (mappedId && creatureById.has(mappedId)) {
+            sightings[mappedId] = (sightings[mappedId] || 0) + count;
+            mappedCount += 1;
+          } else if (creatureById.has(origKey)) {
+            sightings[origKey] = (sightings[origKey] || 0) + count;
+            mappedCount += 1;
+          }
+        });
       }
-    });
 
-    return {
-      id: rawClass.id || `imported-class-${Date.now()}-${idx}`,
-      name: rawClass.name || `Imported Class ${idx + 1}`,
-      activeWorldId: BUILT_IN_WORLDS[0].id,
-      sightings,
-      legacySightings,
-      excludedCreatureIds: [],
-      createdAt: Date.now(),
-    };
-  });
+      // Restore present creatures & per-world stage snapshots (v2+; defensively skipped for legacy v1)
+      const hasOnStageByWorld =
+        Boolean(rawClass.onStageByWorld) &&
+        typeof rawClass.onStageByWorld === 'object' &&
+        !Array.isArray(rawClass.onStageByWorld);
+      const hasPresentArray = Array.isArray(rawClass.presentCreatures);
+
+      if (hasOnStageByWorld || hasPresentArray) {
+        const worldSnapshots: Record<string, StageProgressSnapshot> = {};
+        const usedInstanceIds = new Set<string>();
+        let instCounter = 0;
+
+        const addSnapshotInstance = (
+          worldId: string,
+          instance: StageCreatureInstance,
+          meta?: Partial<ExportedWorldStageSnapshot>
+        ) => {
+          if (!worldSnapshots[worldId]) {
+            worldSnapshots[worldId] = {
+              visibleCreatureIds: [],
+              stageInstances: [],
+              calmAccumMs:
+                typeof meta?.calmAccumMs === 'number' && Number.isFinite(meta.calmAccumMs)
+                  ? Math.max(0, meta.calmAccumMs)
+                  : 0,
+              paused: typeof meta?.paused === 'boolean' ? meta.paused : false,
+              autoPausedReason:
+                typeof meta?.autoPausedReason === 'string' ? meta.autoPausedReason : null,
+              timerSecondsRemaining:
+                typeof meta?.timerSecondsRemaining === 'number' &&
+                Number.isFinite(meta.timerSecondsRemaining)
+                  ? meta.timerSecondsRemaining
+                  : null,
+              updatedAt:
+                typeof meta?.updatedAt === 'number' && Number.isFinite(meta.updatedAt)
+                  ? meta.updatedAt
+                  : Date.now(),
+            };
+          }
+          const snap = worldSnapshots[worldId];
+          if (!snap.stageInstances) snap.stageInstances = [];
+          snap.stageInstances.push(instance);
+          if (!snap.visibleCreatureIds.includes(instance.creatureId)) {
+            snap.visibleCreatureIds.push(instance.creatureId);
+          }
+          restoredPresentCount += 1;
+          // Ensure non-preview restored creatures are also marked seen without lowering higher counts
+          if (
+            !instance.instanceId.startsWith('inst-preview-') &&
+            (sightings[instance.creatureId] || 0) === 0
+          ) {
+            sightings[instance.creatureId] = 1;
+          }
+        };
+
+        // Prefer structured onStageByWorld snapshots when present
+        if (hasOnStageByWorld && rawClass.onStageByWorld) {
+          for (const [keyWorldId, rawSnap] of Object.entries(rawClass.onStageByWorld)) {
+            if (!rawSnap || typeof rawSnap !== 'object') continue;
+            const snapObj = rawSnap as Partial<ExportedWorldStageSnapshot>;
+            const fallbackWorldId =
+              typeof snapObj.worldId === 'string' && snapObj.worldId.trim()
+                ? snapObj.worldId.trim()
+                : keyWorldId;
+            if (Array.isArray(snapObj.stageInstances) && snapObj.stageInstances.length > 0) {
+              for (const rawInst of snapObj.stageInstances) {
+                const sanitized = sanitizeImportedInstance(
+                  rawInst,
+                  fallbackWorldId,
+                  creatureMap,
+                  validWorldIds,
+                  usedInstanceIds,
+                  instCounter++
+                );
+                if (sanitized) {
+                  addSnapshotInstance(sanitized.worldId, sanitized.instance, snapObj);
+                }
+              }
+            } else if (Array.isArray(snapObj.visibleCreatureIds)) {
+              for (const rawId of snapObj.visibleCreatureIds) {
+                if (typeof rawId !== 'string') continue;
+                const sanitized = sanitizeImportedInstance(
+                  { creatureId: rawId, worldId: fallbackWorldId },
+                  fallbackWorldId,
+                  creatureMap,
+                  validWorldIds,
+                  usedInstanceIds,
+                  instCounter++
+                );
+                if (sanitized) {
+                  addSnapshotInstance(sanitized.worldId, sanitized.instance, snapObj);
+                }
+              }
+            }
+          }
+        }
+
+        // Also process flat presentCreatures for any world not already populated by onStageByWorld
+        // (supports simplified exports that only include presentCreatures)
+        if (hasPresentArray && rawClass.presentCreatures) {
+          const worldsFromSnap = new Set(Object.keys(worldSnapshots));
+          for (const rawItem of rawClass.presentCreatures) {
+            const sanitized = sanitizeImportedInstance(
+              rawItem,
+              undefined,
+              creatureMap,
+              validWorldIds,
+              usedInstanceIds,
+              instCounter++
+            );
+            if (!sanitized) continue;
+            if (worldsFromSnap.has(sanitized.worldId)) continue;
+            addSnapshotInstance(sanitized.worldId, sanitized.instance);
+          }
+        }
+
+        stageProgressByClassId[classId] = worldSnapshots;
+      }
+
+      const activeWorldId =
+        typeof rawClass.activeWorldId === 'string' &&
+        (validWorldIds.size === 0 || validWorldIds.has(rawClass.activeWorldId))
+          ? rawClass.activeWorldId
+          : Object.keys(stageProgressByClassId[classId] || {})[0] || defaultWorldId;
+
+      return {
+        id: classId,
+        name:
+          typeof rawClass.name === 'string' && rawClass.name.trim()
+            ? rawClass.name.trim()
+            : `Imported Class ${idx + 1}`,
+        activeWorldId,
+        sightings,
+        legacySightings,
+        excludedCreatureIds: [],
+        createdAt: Date.now(),
+      };
+    });
 
   const activeClassId =
     importedClasses.find((c) => c.id === payload.currentId)?.id ||
@@ -500,19 +756,40 @@ export function importShySafariProgress(
     activeClassId,
     importedCount: importedClasses.length,
     mappedCount,
+    restoredPresentCount,
+    stageProgressByClassId,
+  };
+}
+
+export interface ExportProgressOptions {
+  /** All saved stage progress snapshots keyed by "classId::worldId". */
+  allStageProgress?: Record<string, StageProgressSnapshot>;
+  /** Live active stage snapshot (ensures even just-spawned creatures are exported immediately). */
+  liveStage?: {
+    classId: string;
+    worldId: string;
+    snapshot: StageProgressSnapshot;
   };
 }
 
 export function exportShySafariProgress(
   classes: ClassRoster[],
   currentClassId: string,
-  allCreatures: SafariCreature[]
+  allCreatures: SafariCreature[],
+  options?: ExportProgressOptions
 ): ShySafariProgressExport {
   const creatureMap = new Map(allCreatures.map((c) => [c.id, c]));
+  const combinedSnapshots: Record<string, StageProgressSnapshot> = {
+    ...(options?.allStageProgress || {}),
+  };
+  if (options?.liveStage && options.liveStage.classId && options.liveStage.worldId) {
+    combinedSnapshots[`${options.liveStage.classId}::${options.liveStage.worldId}`] =
+      options.liveStage.snapshot;
+  }
 
   return {
     format: 'shy-safari-progress',
-    version: 1,
+    version: 2,
     createdAt: new Date().toISOString(),
     currentId: currentClassId,
     classes: classes.map((cls) => {
@@ -522,30 +799,76 @@ export function exportShySafariProgress(
 
       Object.entries(cls.sightings).forEach(([creatureId, count]) => {
         if (count <= 0) return;
-        const origKey = INTERNAL_TO_ORIGINAL_MAP[creatureId];
-        if (origKey) {
-          mergedSightings[origKey] = Math.max(mergedSightings[origKey] || 0, count);
-        } else if (creatureId.startsWith('cr-ss-')) {
-          const rest = creatureId.replace(/^cr-ss-/, '');
-          const dashIdx = rest.indexOf('-');
-          const origSsKey =
-            dashIdx > 0 ? `${rest.slice(0, dashIdx)}:${rest.slice(dashIdx + 1)}` : rest;
-          mergedSightings[origSsKey] = Math.max(mergedSightings[origSsKey] || 0, count);
-        } else {
-          const c = creatureMap.get(creatureId);
-          const slug = c
-            ? `${c.worldId.replace('world-', '')}:${c.name
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')}`
-            : creatureId;
-          mergedSightings[slug] = Math.max(mergedSightings[slug] || 0, count);
-        }
+        const origKey = getSpeciesKeyForCreature(creatureId, creatureMap.get(creatureId));
+        mergedSightings[origKey] = Math.max(mergedSightings[origKey] || 0, count);
       });
+
+      const prefix = `${cls.id}::`;
+      const presentCreatures: ExportedPresentCreature[] = [];
+      const onStageByWorld: Record<string, ExportedWorldStageSnapshot> = {};
+
+      for (const [key, snap] of Object.entries(combinedSnapshots)) {
+        if (!key.startsWith(prefix) || !snap || typeof snap !== 'object') continue;
+        const worldId = key.slice(prefix.length);
+        if (!worldId) continue;
+
+        const rawInstances: StageCreatureInstance[] =
+          Array.isArray(snap.stageInstances) && snap.stageInstances.length > 0
+            ? snap.stageInstances
+            : Array.isArray(snap.visibleCreatureIds)
+              ? snap.visibleCreatureIds.map((id, idx) => ({
+                  instanceId: `inst-exp-${idx}-${id}`,
+                  creatureId: id,
+                  offsetX: 0,
+                  offsetY: 0,
+                  scaleMod: 1,
+                }))
+              : [];
+
+        const exportedInstances: ExportedPresentCreature[] = rawInstances
+          .filter((inst) => inst && typeof inst.creatureId === 'string' && inst.creatureId.length > 0)
+          .map((inst, idx) => {
+            const c = creatureMap.get(inst.creatureId);
+            return {
+              instanceId: inst.instanceId || `inst-exp-${idx}-${inst.creatureId}`,
+              creatureId: inst.creatureId,
+              worldId,
+              speciesKey: getSpeciesKeyForCreature(inst.creatureId, c),
+              ...(c?.name ? { name: c.name } : {}),
+              offsetX: Number.isFinite(inst.offsetX) ? inst.offsetX : 0,
+              offsetY: Number.isFinite(inst.offsetY) ? inst.offsetY : 0,
+              scaleMod: Number.isFinite(inst.scaleMod) && inst.scaleMod > 0 ? inst.scaleMod : 1,
+              ...(typeof inst.flipXMod === 'boolean' ? { flipXMod: inst.flipXMod } : {}),
+            };
+          });
+
+        if (exportedInstances.length === 0) continue;
+
+        const visibleCreatureIds = Array.from(
+          new Set(exportedInstances.map((inst) => inst.creatureId))
+        );
+
+        presentCreatures.push(...exportedInstances);
+        onStageByWorld[worldId] = {
+          worldId,
+          visibleCreatureIds,
+          stageInstances: exportedInstances,
+          calmAccumMs: typeof snap.calmAccumMs === 'number' ? Math.max(0, snap.calmAccumMs) : 0,
+          paused: Boolean(snap.paused),
+          autoPausedReason: snap.autoPausedReason ?? null,
+          timerSecondsRemaining:
+            typeof snap.timerSecondsRemaining === 'number' ? snap.timerSecondsRemaining : null,
+          updatedAt: typeof snap.updatedAt === 'number' ? snap.updatedAt : Date.now(),
+        };
+      }
 
       return {
         id: cls.id,
         name: cls.name,
+        activeWorldId: cls.activeWorldId,
         sightings: mergedSightings,
+        presentCreatures,
+        onStageByWorld,
       };
     }),
   };

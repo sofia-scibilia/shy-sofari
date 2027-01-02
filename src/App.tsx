@@ -66,6 +66,7 @@ import {
   MIN_SPAWN_PACE_SECONDS,
   ONSCREEN_TIMERS_KEY,
   SETTINGS_KEY,
+  StageProgressSnapshot,
   clearAllStageProgress,
   clearClassStageProgress,
   getStageProgressKey,
@@ -74,6 +75,8 @@ import {
   loadSafariState,
   loadStageProgress,
   markWorldDeleted,
+  notifyStageProgressSynced,
+  replaceClassStageProgress,
   saveActiveClassId,
   saveClasses,
   saveCreatures,
@@ -903,7 +906,20 @@ export default function App() {
     });
   };
 
-  const handleImportProgressClasses = (importedClasses: ClassRoster[], nextActiveId: string) => {
+  const handleImportProgressClasses = (
+    importedClasses: ClassRoster[],
+    nextActiveId: string,
+    stageProgressByClassId?: Record<string, Record<string, StageProgressSnapshot>>
+  ) => {
+    const stageEntries = stageProgressByClassId
+      ? Object.entries(stageProgressByClassId)
+      : [];
+    if (stageEntries.length > 0) {
+      for (const [classId, worldSnapshots] of stageEntries) {
+        replaceClassStageProgress(classId, worldSnapshots);
+      }
+      notifyStageProgressSynced();
+    }
     setClasses((prev) => {
       const mergedMap = new Map(prev.map((c) => [c.id, c]));
       for (const imp of importedClasses) {
@@ -1691,6 +1707,24 @@ export default function App() {
             handleMergeShySafariContent(newWorlds, newCreatures)
           }
           onImportProgressClasses={handleImportProgressClasses}
+          liveStage={
+            activeWorld
+              ? {
+                  classId: activeClass.id,
+                  worldId: activeWorld.id,
+                  snapshot: {
+                    visibleCreatureIds: engine.visibleCreatureIds,
+                    stageInstances: engine.stageInstances,
+                    calmAccumMs:
+                      loadStageProgress(activeClass.id, activeWorld.id)?.calmAccumMs ?? 0,
+                    paused: engine.paused,
+                    autoPausedReason: engine.autoPausedReason,
+                    timerSecondsRemaining: engine.timerSecondsRemaining,
+                    updatedAt: Date.now(),
+                  },
+                }
+              : undefined
+          }
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
         />
       )}

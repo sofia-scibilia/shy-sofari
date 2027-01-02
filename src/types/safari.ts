@@ -180,6 +180,29 @@ export interface StageCreatureInstance {
 
 export type SanctuaryStatus = 'CALM' | 'WARNING' | 'STORM';
 
+export interface ExportedPresentCreature {
+  instanceId: string;
+  creatureId: string;
+  worldId: string;
+  speciesKey?: string;
+  name?: string;
+  offsetX: number;
+  offsetY: number;
+  scaleMod: number;
+  flipXMod?: boolean;
+}
+
+export interface ExportedWorldStageSnapshot {
+  worldId: string;
+  visibleCreatureIds: string[];
+  stageInstances: ExportedPresentCreature[];
+  calmAccumMs?: number;
+  paused?: boolean;
+  autoPausedReason?: string | null;
+  timerSecondsRemaining?: number | null;
+  updatedAt?: number;
+}
+
 export interface ShySafariProgressExport {
   format: 'shy-safari-progress';
   version: number;
@@ -188,6 +211,9 @@ export interface ShySafariProgressExport {
   classes: Array<{
     id: string;
     name: string;
+    activeWorldId?: string;
     sightings: Record<string, number>;
+    presentCreatures?: ExportedPresentCreature[];
+    onStageByWorld?: Record<string, ExportedWorldStageSnapshot>;
   }>;
 }

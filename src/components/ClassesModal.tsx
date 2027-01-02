@@ -19,6 +19,7 @@ import {
   importShySafariProgress,
   isShySafariProgressFile,
 } from '../utils/shySafariImport';
+import { StageProgressSnapshot, loadAllStageProgress } from '../utils/storage';
 
 interface ClassesModalProps {
   open: boolean;
@@ -35,7 +36,16 @@ interface ClassesModalProps {
   onToggleWorldForClass: (classId: string, worldId: string) => void;
   onDeleteWorld: (worldId: string) => void;
   onMergeWorldsAndCreatures: (newWorlds: SafariWorld[], newCreatures: SafariCreature[]) => void;
-  onImportProgressClasses: (importedClasses: ClassRoster[], nextActiveId: string) => void;
+  onImportProgressClasses: (
+    importedClasses: ClassRoster[],
+    nextActiveId: string,
+    stageProgressByClassId?: Record<string, Record<string, StageProgressSnapshot>>
+  ) => void;
+  liveStage?: {
+    classId: string;
+    worldId: string;
+    snapshot: StageProgressSnapshot;
+  };
   onOpenLeaderboard: () => void;
 }
 
@@ -55,6 +65,7 @@ export const ClassesModal: React.FC<ClassesModalProps> = ({
   onDeleteWorld,
   onMergeWorldsAndCreatures,
   onImportProgressClasses,
+  liveStage,
   onOpenLeaderboard,
 }) => {
   const [newClassName, setNewClassName] = useState('');
@@ -110,14 +121,26 @@ export const ClassesModal: React.FC<ClassesModalProps> = ({
       if (extracted.newWorlds.length > 0 || extracted.newCreatures.length > 0) {
         onMergeWorldsAndCreatures(extracted.newWorlds, extracted.newCreatures);
       }
-      const result = importShySafariProgress(parsed, extracted.mergedCreatures);
-      onImportProgressClasses(result.classes, result.activeClassId);
+      const result = importShySafariProgress(
+        parsed,
+        extracted.mergedCreatures,
+        extracted.mergedWorlds
+      );
+      onImportProgressClasses(
+        result.classes,
+        result.activeClassId,
+        result.stageProgressByClassId
+      );
+      const presentMsg =
+        result.restoredPresentCount > 0
+          ? `, ${result.restoredPresentCount} on stage`
+          : '';
       const extraMsg =
         extracted.newCreatures.length > 0
           ? ` + added ${extracted.newCreatures.length} Shy Safari creatures`
           : '';
       flash(
-        `Imported ${result.importedCount} classes (${result.mappedCount} sightings synced${extraMsg})`
+        `Imported ${result.importedCount} classes (${result.mappedCount} sightings synced${presentMsg}${extraMsg})`
       );
     } catch {
       flash('Could not read the progress JSON file.');
@@ -126,7 +149,14 @@ export const ClassesModal: React.FC<ClassesModalProps> = ({
   };
 
   const handleExportProgress = () => {
-    const payload = exportShySafariProgress(classes, activeClass.id, creatures);
+    const payload = exportShySafariProgress(classes, activeClass.id, creatures, {
+      allStageProgress: loadAllStageProgress(),
+      liveStage,
+    });
+    const totalPresent = payload.classes.reduce(
+      (sum, cls) => sum + (cls.presentCreatures?.length || 0),
+      0
+    );
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -134,7 +164,9 @@ export const ClassesModal: React.FC<ClassesModalProps> = ({
     a.download = `shy-safari-progress-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    flash('Exported Shy Safari progress file');
+    flash(
+      `Exported ${payload.classes.length} classes (${totalPresent} currently on stage)`
+    );
   };
 
   const excludedSet = new Set(activeClass.excludedCreatureIds || []);

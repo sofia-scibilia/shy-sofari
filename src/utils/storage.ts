@@ -24,6 +24,7 @@ export const SETTINGS_KEY = 'safari_settings_v1';
 export const ACTIVE_CLASS_KEY = 'safari_active_class_v1';
 export const ONSCREEN_TIMERS_KEY = 'safari_onscreen_timers_v1';
 export const STAGE_PROGRESS_KEY = 'safari_stage_progress_v1';
+export const STAGE_SYNC_EVENT = 'shy-safari-stage-synced';
 export const DELETED_WORLDS_KEY = 'safari_deleted_worlds_v1';
 
 export const MIN_SPAWN_PACE_SECONDS = 120;
@@ -397,6 +398,40 @@ export function clearClassStageProgress(classId: string): void {
     localStorage.setItem(STAGE_PROGRESS_KEY, JSON.stringify(next));
   } catch {
     // Ignore storage error
+  }
+}
+
+export function replaceClassStageProgress(
+  classId: string,
+  worldSnapshots: Record<string, StageProgressSnapshot>
+): void {
+  if (!classId) return;
+  try {
+    const all = loadAllStageProgress();
+    const prefix = `${classId}::`;
+    const next: Record<string, StageProgressSnapshot> = {};
+    for (const [key, val] of Object.entries(all)) {
+      if (!key.startsWith(prefix)) {
+        next[key] = val;
+      }
+    }
+    for (const [worldId, snap] of Object.entries(worldSnapshots)) {
+      if (worldId && snap) {
+        next[getStageProgressKey(classId, worldId)] = snap;
+      }
+    }
+    localStorage.setItem(STAGE_PROGRESS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage error
+  }
+}
+
+export function notifyStageProgressSynced(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(STAGE_SYNC_EVENT));
+  } catch {
+    // Ignore event error
   }
 }
 

@@ -15,6 +15,7 @@ import {
 import {
   MIN_SPAWN_PACE_SECONDS,
   STAGE_PROGRESS_KEY,
+  STAGE_SYNC_EVENT,
   loadStageProgress,
   saveStageProgress,
 } from '../utils/storage';
@@ -437,15 +438,21 @@ export function useSafariEngine(
     const handleBeforeUnload = () => {
       persistCurrentStage();
     };
-    const handleStorageSync = (e: StorageEvent) => {
-      if (e.key !== STAGE_PROGRESS_KEY) return;
+    const syncStageFromStorage = (clearIfMissing: boolean) => {
       const saved = loadStageProgress(classIdRef.current, worldIdRef.current);
-      if (!saved) return;
+      if (!saved && !clearIfMissing) return;
+
+      retreatTimersRef.current.forEach((t) => window.clearTimeout(t));
+      retreatTimersRef.current = [];
+      retreatingInstanceIdsRef.current.clear();
+
       const validIds = new Set(orderedCreaturesRef.current.map((c) => c.id));
-      const rawSynced = saved.visibleCreatureIds.filter((id) => validIds.has(id));
+      const rawSynced = saved
+        ? saved.visibleCreatureIds.filter((id) => validIds.has(id))
+        : [];
       const syncedVisible = Array.from(new Set(rawSynced));
       const syncedInstances: StageCreatureInstance[] =
-        saved.stageInstances && Array.isArray(saved.stageInstances)
+        saved?.stageInstances && Array.isArray(saved.stageInstances)
           ? saved.stageInstances.filter((inst) => validIds.has(inst.creatureId))
           : rawSynced.map((id, idx) => ({
               instanceId: `inst-sync-${idx}-${id}`,
@@ -456,28 +463,41 @@ export function useSafariEngine(
             }));
       visibleIdsRef.current = syncedVisible;
       stageInstancesRef.current = syncedInstances;
-      calmAccumMsRef.current = Math.max(0, saved.calmAccumMs || 0);
+      calmAccumMsRef.current = saved ? Math.max(0, saved.calmAccumMs || 0) : 0;
       setVisibleCreatureIds(syncedVisible);
       setStageInstances(syncedInstances);
+      setStartledCreatureIds([]);
+      setStartledInstanceIds([]);
       const { pct, eta } = computeProgress(
         orderedCreaturesRef.current,
         syncedVisible,
         calmAccumMsRef.current,
         settingsRef.current.spawnPaceSeconds
       );
+      lastCalmPctRef.current = pct;
+      lastEtaRef.current = eta;
       setCalmProgress(pct);
       setNextCreatureEtaSeconds(eta);
+    };
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key !== STAGE_PROGRESS_KEY) return;
+      syncStageFromStorage(false);
+    };
+    const handleLocalStageSync = () => {
+      syncStageFromStorage(true);
     };
 
     document.addEventListener('visibilitychange', handleVisibilityOrUnload);
     window.addEventListener('pagehide', handleBeforeUnload);
     window.addEventListener('beforeunload', handleBeforeUnload);
     window.addEventListener('storage', handleStorageSync);
+    window.addEventListener(STAGE_SYNC_EVENT, handleLocalStageSync);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityOrUnload);
       window.removeEventListener('pagehide', handleBeforeUnload);
       window.removeEventListener('beforeunload', handleBeforeUnload);
       window.removeEventListener('storage', handleStorageSync);
+      window.removeEventListener(STAGE_SYNC_EVENT, handleLocalStageSync);
     };
   }, [persistCurrentStage]);
 
